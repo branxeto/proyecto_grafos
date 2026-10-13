@@ -4,12 +4,40 @@
 #include <nlohmann/json.hpp>
 #include <pqxx/pqxx>
 
+struct Location {
+    double longitude = 0.0;
+    double latitude = 0.0;
+    bool is_valid = false; // Para saber si la API retorno un null
+};
+
+struct Atraction {
+    std::string id;
+    std::string name;
+    std::string entityType;
+    Location location;
+};
+
+void from_json(const json& j, Location& loc){
+    if(!j.at("longitude").is_null() && !j.at("latitude").is_null()){
+        j.at("longitude").get_to(loc.longitude);
+        j.at("latitude").get_to(loc.latitude);
+        loc.is_valid = true;
+    } else {
+        loc.is_valid = false;
+    }
+}
+
+void from_json(const json& j, Atraction& e) {
+    j.at("id").get_to(e.id);
+    j.at("name").get_to(e.name);
+    j.at("entityType").get_to(e.entityType);
+    j.at("location").get_to(e.location);
+}
+
 typedef struct {
     char *string;
     size_t size;
 } Response;
-
-
 
 size_t write_chunk(void *data, size_t size, size_t nmemb, void *userdata);
 
@@ -41,11 +69,10 @@ int main(void){
 
     //printf("%s\n", response.string);
 
-    json j;
-    json parse_json = json::parse(response.string);
-    std::cout << parse_json.dump() << std::endl;
-    /*
     try {
+        json parse_json = json::parse(response.string);
+        std::cout << parse_json.dump() << std::endl;
+
         pqxx::connection conexion("dbname=db user=usuario password=usuario host=127.0.0.1 port=5432");
         if(conexion.is_open()){
             std::cout << "Conexino a base de datos exitosa" << std::endl;
@@ -59,7 +86,7 @@ int main(void){
         std::cerr << "Error en la base de datos: " << e.what() << "\n";
         return 1;
     }
-    */
+    
 
     curl_easy_cleanup(curl);
     free(response.string);
