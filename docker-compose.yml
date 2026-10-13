@@ -6,12 +6,13 @@ services:
     container_name: postgres_grafos
     restart: unless-stopped
     environment:
-      POSTGRES_SER: usuario
+      POSTGRES_USER: usuario
       POSTGRES_PASSWORD: usuario
       POSTGRES_DB: db
     ports:
       - "5432:5432"
     volumes:
      - postgres_data:/var/lib/postgresql/data
+     - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 volumes:
   postgres_data:

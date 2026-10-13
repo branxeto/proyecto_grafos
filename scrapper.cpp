@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 #include <pqxx/pqxx>
 
+using json = nlohmann::json;
 struct Location {
     double longitude = 0.0;
     double latitude = 0.0;
@@ -41,7 +42,6 @@ typedef struct {
 
 size_t write_chunk(void *data, size_t size, size_t nmemb, void *userdata);
 
-using json = nlohmann::json;
 
 int main(void){
     CURL *curl = curl_easy_init(); // file network handler
@@ -73,7 +73,15 @@ int main(void){
         json parse_json = json::parse(response.string);
         std::cout << parse_json.dump() << std::endl;
 
-        pqxx::connection conexion("dbname=db user=usuario password=usuario host=127.0.0.1 port=5432");
+        std::vector<Atraction> lista_atracciones;
+
+        for(const auto& item : parse_json["children"]) {
+            lista_atracciones.push_back(item.get<Atraction>());
+        }
+
+
+
+        pqxx::connection conexion("dbname=parque_atracciones user=usuario password=usuario host=127.0.0.1 port=5432");
         if(conexion.is_open()){
             std::cout << "Conexino a base de datos exitosa" << std::endl;
         } else {
@@ -81,6 +89,36 @@ int main(void){
             return 1; 
         }
         pqxx::work transaccion(conexion);
+
+        transaccion.exec("CREATE TABLE IF NOT EXISTS atracciones ("
+                         "id VARCHAR(255) PRIMARY KEY, "
+                         "nombre VARCHAR(255), "
+                         "latitud DOUBLE PRECISION, "
+                         "longitud DOUBLE PRECISION, "
+                         "entityType VARCHAR(50));");
+
+        conexion.prepare("insertar", 
+            "INSERT INTO atracciones (id, nombre, latitud, longitud, entityType) "
+            "VALUES ($1, $2, $3, $4, $5) "
+            "ON CONFLICT (id) DO NOTHING;"
+        );
+
+        for (const auto& atraccion : lista_atracciones){
+            if (atraccion.location.is_valid){
+                transaccion.exec_prepared("insertar",
+                atraccion.id, atraccion.name,atraccion.location.latitude, 
+                atraccion.location.longitude,  atraccion.entityType
+                );
+            } else {
+                transaccion.exec_prepared("insertar", 
+                    atraccion.id, atraccion.name, nullptr, 
+                    nullptr, atraccion.entityType
+                );
+            }
+        }
+
+        transaccion.commit();
+        std::cout << "¡Todos los datos guardados en la base de datos!\n";
 
     } catch (const std::exception &e){
         std::cerr << "Error en la base de datos: " << e.what() << "\n";
