@@ -1,0 +1,85 @@
+#include <iostream>
+#include <curl/curl.h>
+#include <cstring>
+#include <nlohmann/json.hpp>
+#include <pqxx/pqxx>
+
+typedef struct {
+    char *string;
+    size_t size;
+} Response;
+
+
+
+size_t write_chunk(void *data, size_t size, size_t nmemb, void *userdata);
+
+using json = nlohmann::json;
+
+int main(void){
+    CURL *curl = curl_easy_init(); // file network handler
+    CURLcode result;
+
+    if(curl == NULL){
+        std::cerr << "HTTP request fail";
+        return -1;
+    }
+
+    Response response;
+    response.string = (char *) malloc(1); // malloc crea el espacio en memoria
+    response.size = 0;
+
+    curl_easy_setopt(curl, CURLOPT_URL, "https://api.themeparks.wiki/v1/entity/dae968d5-630d-4719-8b06-3d107e944401/children");
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_chunk);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *) &response);
+
+    result = curl_easy_perform(curl);
+
+    if (result != CURLE_OK){
+        std::cerr << "Error:" <<curl_easy_strerror(result) << "\n";
+        return -1;
+    }
+
+    //printf("%s\n", response.string);
+
+    json j;
+    json parse_json = json::parse(response.string);
+    std::cout << parse_json.dump() << std::endl;
+    /*
+    try {
+        pqxx::connection conexion("dbname=db user=usuario password=usuario host=127.0.0.1 port=5432");
+        if(conexion.is_open()){
+            std::cout << "Conexino a base de datos exitosa" << std::endl;
+        } else {
+            std::cerr << "Error: No se pudo conectar.\n";
+            return 1; 
+        }
+        pqxx::work transaccion(conexion);
+
+    } catch (const std::exception &e){
+        std::cerr << "Error en la base de datos: " << e.what() << "\n";
+        return 1;
+    }
+    */
+
+    curl_easy_cleanup(curl);
+    free(response.string);
+
+    return 0;
+}
+
+size_t write_chunk(void *data, size_t size, size_t nmemb, void *userdata){
+    size_t real_size = size * nmemb;
+    Response *response = (Response *) userdata;
+
+    char *ptr = (char *) realloc(response->string, response->size + real_size + 1);
+    if(ptr == NULL){
+        // return 0;
+        return CURL_WRITEFUNC_ERROR;
+    }
+    response->string = ptr;
+    memcpy(&(response->string[response->size]), data, real_size);
+    response->size += real_size;
+    response->string[response->size] = 0;
+
+    return real_size;
+}
