@@ -2,21 +2,21 @@ CREATE DATABASE parque_atracciones;
 \c parque_atracciones;
 
 CREATE TABLE atracciones (
-    id INT SERIAL PRIMARY KEY, 
-    nombre VARCHAR(100) NOT NULL,
-    longitud DECIMAL(10, 7) NOT NULL,
-    latitud DECIMAL(10, 7) NOT NULL,
-    entityType VARCHAR (30) NOT NULL
+    id VARCHAR(50) PRIMARY KEY, 
+    nombre VARCHAR(255) NOT NULL,
+    longitud DOUBLE PRECISION,
+    latitud DOUBLE PRECISION,
+    entityType VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE tiempos_espera (
-    id INT SERIAL PRIMARY KEY, 
-    atraccion_id INT NOT NULL,
-    tiempo_actual TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id SERIAL PRIMARY KEY, 
+    atraccion_id VARCHAR(50) NOT NULL,
     tiempo_espera_minutos INT NOT NULL,
-    
+    dia DATE NOT NULL,
     CONSTRAINT fk_atraccion
         FOREIGN KEY (atraccion_id) 
         REFERENCES atracciones(id) 
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT uq_atraccion_dia UNIQUE (atraccion_id, dia)
 );

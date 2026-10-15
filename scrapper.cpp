@@ -76,7 +76,9 @@ int main(void){
         std::vector<Atraction> lista_atracciones;
 
         for(const auto& item : parse_json["children"]) {
-            lista_atracciones.push_back(item.get<Atraction>());
+            if (item.contains("entityType") && item.at("entityType") == "ATTRACTION") {
+                lista_atracciones.push_back(item.get<Atraction>());
+            }
         }
 
 
