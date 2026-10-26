@@ -42,6 +42,31 @@ typedef struct {
 
 size_t write_chunk(void *data, size_t size, size_t nmemb, void *userdata);
 
+const double RADIO_TIERRA = 6371000.0; 
+
+double a_radianes(double grados) {
+    return grados * M_PI / 180.0;
+}
+
+double calcular_distancia_metros(double lat1, double lon1, double lat2, double lon2) {
+    double dLat = a_radianes(lat2 - lat1);
+    double dLon = a_radianes(lon2 - lon1);
+
+    double a = std::sin(dLat / 2.0) * std::sin(dLat / 2.0) +
+               std::cos(a_radianes(lat1)) * std::cos(a_radianes(lat2)) *
+               std::sin(dLon / 2.0) * std::sin(dLon / 2.0);
+
+    double c = 2.0 * std::atan2(std::sqrt(a), std::sqrt(1.0 - a));
+
+    return RADIO_TIERRA * c;
+}
+
+int calcular_tiempo_caminata(double metros) {
+    // Promedio de caminata: 80 metros por minuto
+    double minutos = metros / 80.0;
+    return std::max(1, static_cast<int>(std::round(minutos))); // Mínimo 1 minuto
+}
+
 
 int main(void){
     CURL *curl = curl_easy_init(); // file network handler
@@ -98,6 +123,15 @@ int main(void){
                          "latitud DOUBLE PRECISION, "
                          "longitud DOUBLE PRECISION, "
                          "entityType VARCHAR(50));");
+        
+        transaccion.exec("CREATE TABLE IF NOT EXISTS conexiones_parques ("
+                         "id SERIAL PRIMARY KEY, "
+                         "atraccion_1_id VARCHAR(50) NOT NULL, "
+                         "atraccion_2_id VARCHAR(50) NOT NULL, "
+                         "tiempo_recorrer INT NOT NULL, "
+                         "CONSTRAINT fk_atraccion_1 FOREIGN KEY (atraccion_1_id) REFERENCES atracciones(id) ON DELETE CASCADE, "
+                         "CONSTRAINT fk_atraccion_2 FOREIGN KEY (atraccion_2_id) REFERENCES atracciones(id) ON DELETE CASCADE);"
+        );
 
         conexion.prepare("insertar", 
             "INSERT INTO atracciones (id, nombre, latitud, longitud, entityType) "
@@ -105,17 +139,33 @@ int main(void){
             "ON CONFLICT (id) DO NOTHING;"
         );
 
-        for (const auto& atraccion : lista_atracciones){
-            if (atraccion.location.is_valid){
-                transaccion.exec_prepared("insertar",
-                atraccion.id, atraccion.name,atraccion.location.latitude, 
-                atraccion.location.longitude,  atraccion.entityType
+        conexion.prepare("insertar_conexion", 
+            "INSERT INTO conexiones_parques (atraccion_1_id, atraccion_2_id, tiempo_recorrer) "
+            "VALUES ($1, $2, $3);"
+        );
+
+        for (size_t i = 0; i < lista_atracciones.size(); ++i) {
+            if (!lista_atracciones[i].location.is_valid) continue;
+
+            for (size_t j = i + 1; j < lista_atracciones.size(); ++j) {
+                if (!lista_atracciones[j].location.is_valid) continue;
+
+                double distancia = calcular_distancia_metros(
+                    lista_atracciones[i].location.latitude, lista_atracciones[i].location.longitude,
+                    lista_atracciones[j].location.latitude, lista_atracciones[j].location.longitude
                 );
-            } else {
-                transaccion.exec_prepared("insertar", 
-                    atraccion.id, atraccion.name, nullptr, 
-                    nullptr, atraccion.entityType
-                );
+
+                if (distancia <= 350.0) { // Umbral de cercanía en metros para considerar camino directo
+                    int tiempo = calcular_tiempo_caminata(distancia);
+
+                    // Insertar en ambas direcciones (ida y vuelta)
+                    transaccion.exec_prepared("insertar_conexion",
+                        lista_atracciones[i].id, lista_atracciones[j].id, tiempo
+                    );
+                    transaccion.exec_prepared("insertar_conexion",
+                        lista_atracciones[j].id, lista_atracciones[i].id, tiempo
+                    );
+                }
             }
         }
 
