@@ -109,7 +109,7 @@ int main(void){
             if (item.contains("entityType") && item.at("entityType") == "ATTRACTION") {
                 Atraction atr = item.get<Atraction>();
                 lista_atracciones.push_back(atr);
-                mapa_por_nombre[atr.name] = atr; // Guardamos en el mapa para buscar por nombre
+                mapa_por_nombre[atr.name] = atr; 
             }
         }
 
@@ -169,13 +169,82 @@ int main(void){
 
         // 2. LISTA MANUAL DE CONEXIONES (Escribe aquí los pares de atracciones que quieras conectar)
         std::vector<std::pair<std::string, std::string>> conexiones_manuales = {
+            {"Adventure Isle", "La Cabane des Robinson"},
+            {"Adventure Isle", "Pirates' Beach"},
+            {"Alice's Curious Labyrinth", "Dumbo the Flying Elephant"},
+            {"Alice's Curious Labyrinth", "Mad Hatter's Tea Cups"},
+            {"Autopia, presented by Avis", "Disneyland Railroad Discoveryland Station"},
+            {"Autopia, presented by Avis", "Star Tours: The Adventures Continue*"},
+            {"Big Thunder Mountain", "Indiana Jones™ and the Temple of Peril"},
             {"Big Thunder Mountain", "Phantom Manor"},
-            {"Star Wars Hyperspace Mountain", "Star Tours: The Adventures Continue*"},
+            {"Big Thunder Mountain", "Thunder Mesa Riverboat Landing"},
+            {"Blanche-Neige et les Sept Nains®", "Le Carrousel de Lancelot"},
+            {"Blanche-Neige et les Sept Nains®", "Les Voyages de Pinocchio"},
+            {"Buzz Lightyear Laser Blast", "La Galerie de la Belle au Bois Dormant"},
             {"Buzz Lightyear Laser Blast", "Orbitron®"},
-            {"Peter Pan's Flight", "It's a small world"},
-            {"Pirates of the Caribbean", "Indiana Jones™ and the Temple of Peril"}
-            // Puedes agregar más pares aquí abajo con el mismo formato:
-            // {"Nombre Atraccion A", "Nombre Atraccion B"},
+            {"Casey Jr. – le Petit Train du Cirque", "\"it's a small world\""},
+            {"Casey Jr. – le Petit Train du Cirque", "Le Pays des Contes de Fées, presented by Vittel"},
+            {"Disneyland Railroad Discoveryland Station", "Autopia, presented by Avis"},
+            {"Disneyland Railroad Fantasyland Station", "Le Pays des Contes de Fées, presented by Vittel"},
+            {"Disneyland Railroad Frontierland Depot", "Frontierland Playground"},
+            {"Disneyland Railroad Main Street Station", "Horse-Drawn Streetcars"},
+            {"Dumbo the Flying Elephant", "Alice's Curious Labyrinth"},
+            {"Dumbo the Flying Elephant", "Mickey’s PhilharMagic"},
+            {"Frontierland Playground", "Disneyland Railroad Frontierland Depot"},
+            {"Frontierland Playground", "Rustler Roundup Shootin' Gallery"},
+            {"Horse-Drawn Streetcars", "Disneyland Railroad Main Street Station"},
+            {"Horse-Drawn Streetcars", "Main Street Vehicles"},
+            {"Indiana Jones™ and the Temple of Peril", "Big Thunder Mountain"},
+            {"Indiana Jones™ and the Temple of Peril", "Pirates of the Caribbean"},
+            {"\"it's a small world\"", "Casey Jr. – le Petit Train du Cirque"},
+            {"\"it's a small world\"", "Mad Hatter's Tea Cups"},
+            {"\"it's a small world\"", "Star Tours: The Adventures Continue*"},
+            {"La Cabane des Robinson", "Adventure Isle"},
+            {"La Cabane des Robinson", "Le Passage Enchanté d'Aladdin"},
+            {"La Galerie de la Belle au Bois Dormant", "Buzz Lightyear Laser Blast"},
+            {"La Galerie de la Belle au Bois Dormant", "La Tanière du Dragon"},
+            {"La Galerie de la Belle au Bois Dormant", "Le Carrousel de Lancelot"},
+            {"La Galerie de la Belle au Bois Dormant", "Main Street Vehicles"},
+            {"La Galerie de la Belle au Bois Dormant", "Phantom Manor"},
+            {"La Tanière du Dragon", "La Galerie de la Belle au Bois Dormant"},
+            {"Le Carrousel de Lancelot", "Blanche-Neige et les Sept Nains®"},
+            {"Le Carrousel de Lancelot", "La Galerie de la Belle au Bois Dormant"},
+            {"Le Passage Enchanté d'Aladdin", "La Cabane des Robinson"},
+            {"Le Pays des Contes de Fées, presented by Vittel", "Casey Jr. – le Petit Train du Cirque"},
+            {"Le Pays des Contes de Fées, presented by Vittel", "Disneyland Railroad Fantasyland Station"},
+            {"Les Mystères du Nautilus", "Star Tours: The Adventures Continue*"},
+            {"Les Mystères du Nautilus", "Star Wars Hyperspace Mountain"},
+            {"Les Voyages de Pinocchio", "Blanche-Neige et les Sept Nains®"},
+            {"Les Voyages de Pinocchio", "Peter Pan's Flight"},
+            {"Mad Hatter's Tea Cups", "Alice's Curious Labyrinth"},
+            {"Mad Hatter's Tea Cups", "\"it's a small world\""},
+            {"Main Street Vehicles", "Horse-Drawn Streetcars"},
+            {"Main Street Vehicles", "La Galerie de la Belle au Bois Dormant"},
+            {"Mickey’s PhilharMagic", "Dumbo the Flying Elephant"},
+            {"Mickey’s PhilharMagic", "Peter Pan's Flight"},
+            {"Orbitron®", "Buzz Lightyear Laser Blast"},
+            {"Orbitron®", "Star Wars Hyperspace Mountain"},
+            {"Peter Pan's Flight", "Les Voyages de Pinocchio"},
+            {"Peter Pan's Flight", "Mickey’s PhilharMagic"},
+            {"Peter Pan's Flight", "Pirates of the Caribbean"},
+            {"Phantom Manor", "Big Thunder Mountain"},
+            {"Phantom Manor", "La Galerie de la Belle au Bois Dormant"},
+            {"Pirate Galleon", "Pirates' Beach"},
+            {"Pirate Galleon", "Pirates of the Caribbean"},
+            {"Pirates' Beach", "Adventure Isle"},
+            {"Pirates' Beach", "Pirate Galleon"},
+            {"Pirates of the Caribbean", "Indiana Jones™ and the Temple of Peril"},
+            {"Pirates of the Caribbean", "Peter Pan's Flight"},
+            {"Pirates of the Caribbean", "Pirate Galleon"},
+            {"Rustler Roundup Shootin' Gallery", "Frontierland Playground"},
+            {"Rustler Roundup Shootin' Gallery", "Thunder Mesa Riverboat Landing"},
+            {"Star Tours: The Adventures Continue*", "Autopia, presented by Avis"},
+            {"Star Tours: The Adventures Continue*", "\"it's a small world\""},
+            {"Star Tours: The Adventures Continue*", "Les Mystères du Nautilus"},
+            {"Star Wars Hyperspace Mountain", "Les Mystères du Nautilus"},
+            {"Star Wars Hyperspace Mountain", "Orbitron®"},
+            {"Thunder Mesa Riverboat Landing", "Big Thunder Mountain"},
+            {"Thunder Mesa Riverboat Landing", "Rustler Roundup Shootin' Gallery"}
         };
 
         // 3. Procesar e insertar las conexiones manuales
