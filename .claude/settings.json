@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(docker compose up *)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose logs *)",
+      "Bash(docker compose config *)",
+      "Bash(docker exec postgres_grafos psql *)",
+      "Bash(docker exec postgres_grafos pg_dump *)",
+      "Bash(psql *)",
+      "Bash(pkg-config *)",
+      "Bash(g++ *)",
+      "Bash(mkdir *)",
+      "Bash(python3 -m venv *)",
+      "Bash(.venv/bin/python *)",
+      "Bash(.venv/bin/pip *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(git add *)",
+      "Bash(git mv *)"
+    ],
+    "ask": [
+      "Bash(./build/scrapper)",
+      "Bash(./build/scrapper_time_wait)",
+      "Bash(docker compose down *)",
+      "Bash(docker compose restart *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "Bash(cp *)",
+      "Bash(rm *)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(sudo *)",
+      "Bash(systemctl start postgresql*)",
+      "Bash(systemctl enable postgresql*)",
+      "Bash(systemctl restart postgresql*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker system prune *)",
+      "Read(~/.pgpass)"
+    ]
+  }
+}

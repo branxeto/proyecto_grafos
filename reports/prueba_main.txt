@@ -1,0 +1,341 @@
+=== Escenario 1: fecha=2026-11-01, T_max=180 ===
+
+=== ITINERARIO ÓPTIMO (2026-11-01) | Límite: 180 min ===
+Punto de Partida: Disneyland Railroad Main Street Station
+
+1. Ir a: Horse-Drawn Streetcars (6bb88973-80d0-45cf-bffe-433f1c551362)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 4 min
+
+2. Ir a: Main Street Vehicles (d6c61231-8f9b-40fa-943a-fe1454e185e7)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 13 min
+
+3. Ir a: La Galerie de la Belle au Bois Dormant (38bafc85-cb48-488e-aa68-3e2d01ae6a10)
+   - Caminata: 4 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 20 min
+
+4. Ir a: La Tanière du Dragon (83fa9e7f-4a25-4bee-8e61-4fb8c59cd350)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 24 min
+
+5. Ir a: Les Mystères du Nautilus (d8d9f62a-9fa3-4aae-a568-4225afc35924)
+   - Caminata: 6 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 38 min
+
+6. Ir a: Mickey’s PhilharMagic (a970c245-4924-48bd-bced-efc14850b116)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 42 min
+
+7. Ir a: Disneyland Railroad Discoveryland Station (351af0dc-cd77-45f5-b6c2-a59e871b5a43)
+   - Caminata: 5 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 50 min
+
+8. Ir a: Star Tours: The Adventures Continue* (5d10b8b2-7d34-4794-8857-76688e5864bc)
+   - Caminata: 4 min
+   - Fila estimada: 9 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 66 min
+
+9. Ir a: "it's a small world" (ce87a0fe-c644-475e-abb6-9727e05cebff)
+   - Caminata: 2 min
+   - Fila estimada: 10 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 81 min
+
+10. Ir a: Le Pays des Contes de Fées, presented by Vittel (9056906c-0030-4951-be5e-44ac1f273491)
+   - Caminata: 3 min
+   - Fila estimada: 6 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 93 min
+
+11. Ir a: Mad Hatter's Tea Cups (bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de)
+   - Caminata: 4 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 105 min
+
+12. Ir a: Alice's Curious Labyrinth (252b9b03-f770-4979-b3b2-f4ffecc3894d)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 114 min
+
+13. Ir a: Pirate Galleon (76e9e917-fe07-49d5-b604-f65d831210fa)
+   - Caminata: 4 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 121 min
+
+14. Ir a: Pirates' Beach (2aa73e46-8dcf-4201-b334-db31e6e6ca06)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 125 min
+
+15. Ir a: La Cabane des Robinson (7e426533-7727-47e5-8c8e-0dcd46198e57)
+   - Caminata: 2 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 135 min
+
+16. Ir a: Le Passage Enchanté d'Aladdin (07782089-5e83-4bee-8a39-735818551844)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 140 min
+
+17. Ir a: Adventure Isle (63dfcdab-86c2-4185-99b1-5a353d81bb52)
+   - Caminata: 3 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 146 min
+
+18. Ir a: Rustler Roundup Shootin' Gallery (bcbd2214-0f75-4cae-8cff-087adf621330)
+   - Caminata: 11 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 160 min
+
+19. Ir a: Frontierland Playground (03871aa6-a0b5-41ee-8fd3-b2f4b8dccc79)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 165 min
+
+20. Ir a: Disneyland Railroad Frontierland Depot (53895b6d-d25d-4e08-a489-0c3d47dd183f)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 170 min
+
+=======================================================
+Total atracciones disfrutadas: 20
+Tiempo total utilizado: 170 / 180 min
+
+=== Escenario 2: fecha=2026-11-03, T_max=600 ===
+
+=== ITINERARIO ÓPTIMO (2026-11-03) | Límite: 600 min ===
+Punto de Partida: Disneyland Railroad Main Street Station
+
+1. Ir a: Horse-Drawn Streetcars (6bb88973-80d0-45cf-bffe-433f1c551362)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 4 min
+
+2. Ir a: Main Street Vehicles (d6c61231-8f9b-40fa-943a-fe1454e185e7)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 13 min
+
+3. Ir a: La Tanière du Dragon (83fa9e7f-4a25-4bee-8e61-4fb8c59cd350)
+   - Caminata: 5 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 21 min
+
+4. Ir a: La Galerie de la Belle au Bois Dormant (38bafc85-cb48-488e-aa68-3e2d01ae6a10)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 25 min
+
+5. Ir a: Le Carrousel de Lancelot (ced30c44-9b79-45de-a8c9-6347298756c1)
+   - Caminata: 1 min
+   - Fila estimada: 10 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 39 min
+
+6. Ir a: Blanche-Neige et les Sept Nains® (8ed1472a-4d2e-47f1-b848-353de0bc3670)
+   - Caminata: 1 min
+   - Fila estimada: 27 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 70 min
+
+7. Ir a: Les Voyages de Pinocchio (594dabd8-ddc1-4835-aafa-f654e10ed2db)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 74 min
+
+8. Ir a: Dumbo the Flying Elephant (46406e4a-4a02-4d30-89bc-ef1ed63c1ff9)
+   - Caminata: 2 min
+   - Fila estimada: 22 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 101 min
+
+9. Ir a: Alice's Curious Labyrinth (252b9b03-f770-4979-b3b2-f4ffecc3894d)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 110 min
+
+10. Ir a: Mad Hatter's Tea Cups (bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de)
+   - Caminata: 1 min
+   - Fila estimada: 6 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 120 min
+
+11. Ir a: Disneyland Railroad Fantasyland Station (0216ad22-bada-4303-9635-d7350a942fbc)
+   - Caminata: 5 min
+   - Fila estimada: 31 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 159 min
+
+12. Ir a: Le Pays des Contes de Fées, presented by Vittel (9056906c-0030-4951-be5e-44ac1f273491)
+   - Caminata: 1 min
+   - Fila estimada: 6 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 169 min
+
+13. Ir a: Casey Jr. – le Petit Train du Cirque (7ff5d512-aed5-479a-8b3d-9bd1efb4177b)
+   - Caminata: 1 min
+   - Fila estimada: 15 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 188 min
+
+14. Ir a: "it's a small world" (ce87a0fe-c644-475e-abb6-9727e05cebff)
+   - Caminata: 2 min
+   - Fila estimada: 11 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 204 min
+
+15. Ir a: Autopia, presented by Avis (3a1cd3f7-9c42-4f9b-90fa-dab7ba113862)
+   - Caminata: 4 min
+   - Fila estimada: 29 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 240 min
+
+16. Ir a: Disneyland Railroad Discoveryland Station (351af0dc-cd77-45f5-b6c2-a59e871b5a43)
+   - Caminata: 2 min
+   - Fila estimada: 32 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 277 min
+
+17. Ir a: Star Tours: The Adventures Continue* (5d10b8b2-7d34-4794-8857-76688e5864bc)
+   - Caminata: 4 min
+   - Fila estimada: 7 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 291 min
+
+18. Ir a: Mickey’s PhilharMagic (a970c245-4924-48bd-bced-efc14850b116)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 295 min
+
+19. Ir a: Les Mystères du Nautilus (d8d9f62a-9fa3-4aae-a568-4225afc35924)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 304 min
+
+20. Ir a: Star Wars Hyperspace Mountain (ddca340c-7ba1-4f23-89eb-0d3d52c84bda)
+   - Caminata: 1 min
+   - Fila estimada: 25 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 333 min
+
+21. Ir a: Orbitron® (f0525c25-4ea2-49b7-aab5-150b27658fb6)
+   - Caminata: 1 min
+   - Fila estimada: 30 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 367 min
+
+22. Ir a: Buzz Lightyear Laser Blast (03992704-698d-474b-a721-a5ac3498edb9)
+   - Caminata: 1 min
+   - Fila estimada: 37 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 408 min
+
+23. Ir a: Phantom Manor (14f756d6-d6fa-4200-8b41-db84ba294fa6)
+   - Caminata: 5 min
+   - Fila estimada: 14 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 430 min
+
+24. Ir a: Thunder Mesa Riverboat Landing (323bec06-fef7-4a60-989d-e3fcf9d3db7e)
+   - Caminata: 4 min
+   - Fila estimada: 20 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 457 min
+
+25. Ir a: Disneyland Railroad Frontierland Depot (53895b6d-d25d-4e08-a489-0c3d47dd183f)
+   - Caminata: 5 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 465 min
+
+26. Ir a: Frontierland Playground (03871aa6-a0b5-41ee-8fd3-b2f4b8dccc79)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 470 min
+
+27. Ir a: Rustler Roundup Shootin' Gallery (bcbd2214-0f75-4cae-8cff-087adf621330)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 475 min
+
+28. Ir a: Indiana Jones™ and the Temple of Peril (5d0ce227-7ad0-4402-a95b-6cf56f25a8ec)
+   - Caminata: 6 min
+   - Fila estimada: 24 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 508 min
+
+29. Ir a: Pirates of the Caribbean (0d822af0-bf02-47a7-bc29-672d2fa4f7ab)
+   - Caminata: 2 min
+   - Fila estimada: 19 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 532 min
+
+30. Ir a: Pirate Galleon (76e9e917-fe07-49d5-b604-f65d831210fa)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 536 min
+
+31. Ir a: Pirates' Beach (2aa73e46-8dcf-4201-b334-db31e6e6ca06)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 540 min
+
+32. Ir a: Adventure Isle (63dfcdab-86c2-4185-99b1-5a353d81bb52)
+   - Caminata: 1 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 544 min
+
+33. Ir a: La Cabane des Robinson (7e426533-7727-47e5-8c8e-0dcd46198e57)
+   - Caminata: 1 min
+   - Fila estimada: 5 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 553 min
+
+34. Ir a: Le Passage Enchanté d'Aladdin (07782089-5e83-4bee-8a39-735818551844)
+   - Caminata: 2 min
+   - Fila estimada: 0 min
+   - Duración juego: 3 min
+   - Tiempo total acumulado: 558 min
+
+=======================================================
+Total atracciones disfrutadas: 34
+Tiempo total utilizado: 558 / 600 min

@@ -1,0 +1,1498 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-04T06:13:52Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "relation/3084842",
+      "properties": {
+        "@id": "relation/3084842",
+        "attraction": "train",
+        "duration": "00:30:00",
+        "name": "Disneyland Railroad",
+        "operator": "Disney Parks and Resorts",
+        "route": "train",
+        "type": "route",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/disneyland-railroad/",
+        "wikidata": "Q2192677",
+        "wikipedia": "fr:Disneyland Railroad (Paris)",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7759322,
+          48.8719695
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/26625259",
+      "properties": {
+        "@id": "way/26625259",
+        "area": "yes",
+        "name": "Adventure Isle",
+        "source": "survey;knowledge",
+        "tourism": "attraction",
+        "website": "http://parks.disneylandparis.co.uk/disneyland-park/lands/adventureland/attractions/adventure-isle.xhtml",
+        "wikidata": "Q2074173",
+        "wikipedia": "fr:Adventure Isle",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7733173,
+          48.872594
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/40362832",
+      "properties": {
+        "@id": "way/40362832",
+        "addr:city": "Chessy",
+        "addr:place": "Adventureland",
+        "addr:postcode": "77700",
+        "attraction": "roller_coaster",
+        "name": "Indiana Jones™ and the Temple of Peril",
+        "name:en": "Indiana Jones™ and the Temple of Peril",
+        "name:fr": "Indiana Jones™ et le Temple du Péril",
+        "operator": "Euro Disney Associés S.A.S.",
+        "size": "140",
+        "source": "survey;local knowledge;aerial imagery;osm notes",
+        "website": "https://www.disneylandparis.com/fr-fr/attractions/parc-disneyland/indiana-jones-et-le-temple-du-peril/",
+        "wheelchair": "no",
+        "wikidata": "Q1571282",
+        "wikipedia": "fr:Indiana Jones et le Temple du Péril",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7718493,
+          48.8720798
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/40376885",
+      "properties": {
+        "@id": "way/40376885",
+        "building": "yes",
+        "public_transport": "station",
+        "railway": "station",
+        "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2009",
+        "train": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7736341,
+          48.8745595
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/51551435",
+      "properties": {
+        "@id": "way/51551435",
+        "attraction": "carousel",
+        "name": "Dumbo the Flying Elephant",
+        "source": "yahoo;survey",
+        "subject:wikidata": "Q964565",
+        "subject:wikipedia": "fr:Dumbo the Flying Elephant",
+        "website": "http://parks.disneylandparis.co.uk/disneyland-park/lands/fantasyland/attractions/dumbo-the-flying-elephant.xhtml",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7745846,
+          48.8739935
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/54032696",
+      "properties": {
+        "@id": "way/54032696",
+        "area": "yes",
+        "building": "yes",
+        "name": "Pirate Galleon",
+        "name:en": "Pirate Galleon",
+        "name:fr": "Le Galion des Pirates",
+        "source": "Yahoo;survey",
+        "tourism": "attraction",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737363,
+          48.8729093
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/60629116",
+      "properties": {
+        "@id": "way/60629116",
+        "area": "no",
+        "attraction": "boat_ride",
+        "duration": "00:12:00",
+        "name": "Thunder Mesa Riverboat Landing",
+        "oneway": "yes",
+        "route": "ferry",
+        "source": "survey;knowledge;bing 2017",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/thunder-mesa-riverboat-landing/",
+        "wikidata": "Q661060",
+        "wikipedia": "fr:Rivers of America",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.775174,
+          48.8702766
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/78037656",
+      "properties": {
+        "@id": "way/78037656",
+        "building": "yes",
+        "name": "Disneyland Railroad Frontierland Depot",
+        "public_transport": "station",
+        "railway": "station",
+        "source": "Cadastre. Mise à jour : 2010,survey",
+        "train": "yes",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7722312,
+          48.8702256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/78038406",
+      "properties": {
+        "@id": "way/78038406",
+        "area": "yes",
+        "building": "yes",
+        "name": "Grand Canyon Diorama",
+        "source": "Cadastre. Mise à jour : 2010;survey",
+        "tourism": "attraction",
+        "wheelchair": "limited",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7774229,
+          48.8698352
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/78038415",
+      "properties": {
+        "@id": "way/78038415",
+        "alt_name:en": "Alice's Tea Party",
+        "alt_name:fr": "Les Tasses",
+        "attraction": "amusement_ride",
+        "building": "roof",
+        "duration": "00:01:30",
+        "layer": "1",
+        "name": "Mad Hatter's Tea Cups",
+        "roof:colour": "#447C9F",
+        "roof:shape": "dome",
+        "source": "Cadastre. Mise à jour : 2010;survey",
+        "subject:wikidata": "Q2611856",
+        "subject:wikipedia": "fr:Mad Tea Party",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/mad-hatters-tea-cups/",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7751649,
+          48.8744043
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/91449008",
+      "properties": {
+        "@id": "way/91449008",
+        "area": "yes",
+        "name": "Ben Gunn's Cave",
+        "tourism": "attraction",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7731585,
+          48.8728201
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/102346965",
+      "properties": {
+        "@id": "way/102346965",
+        "attraction": "fastpass",
+        "building": "roof",
+        "fastpass": "Space Mountain: Mission 2",
+        "layer": "1",
+        "wall": "no",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7787466,
+          48.8738522
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/159671422",
+      "properties": {
+        "@id": "way/159671422",
+        "attraction": "show",
+        "building": "yes",
+        "description": "1992-16/08/2008 World Chorus",
+        "name": "Princess Pavilion",
+        "name:en": "Princess Pavilion",
+        "name:fr": "Pavillon des Princesses",
+        "old_name": "World Chorus",
+        "source": "survey",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/pavillon-des-princesses/",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7754844,
+          48.8748635
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/188317918",
+      "properties": {
+        "@id": "way/188317918",
+        "area": "no",
+        "attraction": "tow_boat_ride",
+        "foot": "yes",
+        "line": "yes",
+        "motor_vehicle": "no",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7748507,
+          48.8755318
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/204210418",
+      "properties": {
+        "@id": "way/204210418",
+        "attraction": "amusement_ride",
+        "building": "yes",
+        "name": "Autopia",
+        "official_name": "Autopia, présenté par Avis",
+        "official_name:de": "Autopia, präsentiert von Avis",
+        "official_name:en": "Autopia, presented by Avis",
+        "official_name:es": "Autopia, presentado por Avis",
+        "official_name:fr": "Autopia, présenté par Avis",
+        "subject:wikidata": "Q2193497",
+        "subject:wikipedia": "fr:Autopia",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7789262,
+          48.8732336
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/258856843",
+      "properties": {
+        "@id": "node/258856843",
+        "name": "Disneyland Railroad Main Street Station",
+        "public_transport": "station",
+        "railway": "station",
+        "ref:FR:STIF": "412814",
+        "source": "STIF - 12/2016",
+        "tourism": "attraction",
+        "website": "http://parks.disneylandparis.co.uk/disneyland-park/lands/main-street-usa/attractions/disneyland-railroad.xhtml",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7791228,
+          48.8707952
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/258856858",
+      "properties": {
+        "@id": "node/258856858",
+        "addr:city": "Marne-la-Vallée",
+        "addr:postcode": "77700",
+        "addr:street": "Frontierland",
+        "name": "Disneyland Railroad Frontierland Depot",
+        "operator": "Disneyland",
+        "public_transport": "station",
+        "railway": "station",
+        "source": "survey",
+        "tourism": "attraction",
+        "train": "yes",
+        "website": "http://parks.disneylandparis.co.uk/disneyland-park/lands/frontierland/attractions/disneyland-railroad.xhtml",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7721388,
+          48.8701941
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/258856870",
+      "properties": {
+        "@id": "node/258856870",
+        "name": "Disneyland Railroad Fantasyland Station",
+        "operator": "Disneyland",
+        "public_transport": "station",
+        "railway": "station",
+        "source": "survey",
+        "tourism": "attraction",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7735731,
+          48.8746234
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/258856876",
+      "properties": {
+        "@id": "node/258856876",
+        "name": "Disneyland Railroad Discoveryland Station",
+        "operator": "Disneyland",
+        "public_transport": "station",
+        "railway": "station",
+        "tourism": "attraction",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7794141,
+          48.874721
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/296527341",
+      "properties": {
+        "@id": "way/296527341",
+        "area": "yes",
+        "barrier": "kerb",
+        "highway": "footway",
+        "name": "Excalibur",
+        "source": "survey/Apple Map;recalage BDOrtho IGN 2018",
+        "surface": "paving_stones",
+        "tourism": "attraction",
+        "wheelchair": "no",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7758123,
+          48.8733353
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/296573532",
+      "properties": {
+        "@id": "way/296573532",
+        "attraction": "amusement_ride",
+        "duration": "00:01:30",
+        "name": "Orbitron",
+        "name:fr": "Orbitron",
+        "source": "survey",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/orbitron/",
+        "wikidata": "Q2776790",
+        "wikipedia": "fr:Orbitron",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7783838,
+          48.8735632
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/302301688",
+      "properties": {
+        "@id": "way/302301688",
+        "attraction": "carousel",
+        "building": "yes",
+        "building:levels": "2",
+        "duration": "00:01:30;00:02:00;00:02:30;",
+        "name": "Le Carrousel de Lancelot",
+        "roof:colour": "#E0B0FF",
+        "roof:shape": "cone",
+        "source": "Cadastre. Mise à jour : 2010;recalage bing;survey",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/le-carrousel-de-lancelot/",
+        "wheelchair": "limited",
+        "wikidata": "Q6506649",
+        "wikipedia": "en:Le Carrousel de Lancelot",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7753723,
+          48.873739
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/555005100",
+      "properties": {
+        "@id": "way/555005100",
+        "attraction": "dark_ride",
+        "indoor": "yes",
+        "layer": "1",
+        "manufacturer": "Intamin Amusement Rides",
+        "name": "Pirates of the Caribbean",
+        "oneway": "yes",
+        "tunnel": "yes",
+        "waterway": "canal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7725169,
+          48.8738367
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/555315790",
+      "properties": {
+        "@id": "way/555315790",
+        "attraction": "dark_ride",
+        "dark_ride": "suspended",
+        "fee": "no",
+        "indoor": "yes",
+        "manufacturer": "Vekoma Rides Manufacturing B.V.",
+        "name": "Peter Pan's Flight",
+        "oneway": "-1",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737456,
+          48.8737568
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/555537381",
+      "properties": {
+        "@id": "way/555537381",
+        "attraction": "dark_ride",
+        "dark_ride": "omnimover",
+        "fee": "no",
+        "indoor": "yes",
+        "level": "-2",
+        "manufacturer": "Vekoma Rides Manufacturing B.V.",
+        "manufacturer:wikidata": "Q546697",
+        "omnimover": "yes",
+        "oneway": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7772596,
+          48.8701984
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/555537392",
+      "properties": {
+        "@id": "way/555537392",
+        "attraction": "dark_ride",
+        "indoor": "yes",
+        "name": "Buzz Lightyear Laser Blast",
+        "omnimover": "yes",
+        "oneway": "yes",
+        "park_ride": "track",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7774671,
+          48.8736095
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/905816849",
+      "properties": {
+        "@id": "node/905816849",
+        "name": "La Tanière du Dragon",
+        "name:en": "Dragon's Lair",
+        "source": "survey",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/la-taniere-du-dragon/",
+        "wheelchair": "yes",
+        "wikidata": "Q28126673"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7757734,
+          48.8730526
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/905816888",
+      "properties": {
+        "@id": "node/905816888",
+        "attraction": "maze",
+        "name": "Alice's Curious Labyrinth",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/alices-curious-labyrinth/",
+        "wheelchair": "limited",
+        "wikidata": "Q2836495",
+        "wikipedia": "fr:Alice's Curious Labyrinth"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7744865,
+          48.87449
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/905816995",
+      "properties": {
+        "@id": "node/905816995",
+        "attraction": "dark_ride",
+        "duration": "00:04:30",
+        "name": "Buzz Lightyear Laser Blast",
+        "source": "survey;knowledge",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/buzz-lightyear-laser-blast/",
+        "wheelchair": "yes",
+        "wikidata": "Q2916664",
+        "wikipedia": "fr:Buzz Lightyear's Astro Blasters"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7778416,
+          48.8735115
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1011446599",
+      "properties": {
+        "@id": "node/1011446599",
+        "attraction": "roller_coaster",
+        "duration": "00:03:40",
+        "name": "Big Thunder Mountain",
+        "source": "survey",
+        "subject:wikidata": "Q859406",
+        "subject:wikipedia": "fr:Big Thunder Mountain",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/big-thunder-mountain/",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7745166,
+          48.8712737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1012678087",
+      "properties": {
+        "@id": "node/1012678087",
+        "attraction": "amusement_ride",
+        "name": "Le Pays des Contes de Fées, présenté par Vittel",
+        "name:de": "Le Pays des Contes de Fées, präsentiert von Vittel",
+        "name:en": "Le Pays des Contes de Fées, presented by Vittel",
+        "name:es": "Le Pays des Contes de Fées, presentado por Vittel",
+        "name:fr": "Le Pays des Contes de Fées, présenté par Vittel",
+        "source": "survey",
+        "subject:wikidata": "Q3499909",
+        "subject:wikipedia": "fr:Storybook Land Canal#Parc Disneyland Paris",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/le-pays-des-contes-de-fees/",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.774695,
+          48.8753427
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/1012694152",
+      "properties": {
+        "@id": "node/1012694152",
+        "attraction": "roller_coaster",
+        "duration": "00:01:30",
+        "name": "Casey Jr. – le Petit Train du Cirque",
+        "source": "survey",
+        "subject:wikidata": "Q2521960",
+        "subject:wikipedia": "fr:Casey Jr Circus Train#Disneyland Paris",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/casey-jr-le-petit-train-du-cirque/",
+        "wheelchair": "limited"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7741758,
+          48.8753865
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1181614030",
+      "properties": {
+        "@id": "way/1181614030",
+        "attraction": "dark_ride",
+        "indoor": "yes",
+        "layer": "2",
+        "manufacturer": "Intamin Amusement Rides",
+        "oneway": "yes",
+        "tunnel": "yes",
+        "waterway": "canal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7721656,
+          48.8742212
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1212131784",
+      "properties": {
+        "@id": "way/1212131784",
+        "area": "no",
+        "attraction": "boat_ride",
+        "name": "Thunder Mesa Riverboat Landing",
+        "oneway": "yes",
+        "route": "ferry",
+        "source": "survey;knowledge;bing 2017",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/thunder-mesa-riverboat-landing/",
+        "wikidata": "Q661060",
+        "wikipedia": "fr:Rivers of America",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7742613,
+          48.8692589
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1223755258",
+      "properties": {
+        "@id": "way/1223755258",
+        "area": "yes",
+        "attraction": "dark_ride",
+        "building": "yes",
+        "dark_ride": "omnimover",
+        "manufacturer": "Vekoma Rides Manufacturing B.V.",
+        "name": "Phantom Manor",
+        "wikidata": "Q2710077",
+        "wikipedia": "fr:Phantom Manor",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.777227,
+          48.870337
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1224802967",
+      "properties": {
+        "@id": "way/1224802967",
+        "area": "yes",
+        "building:part": "yes",
+        "name": "Thunder Mesa Riverboat Landing",
+        "tourism": "attraction",
+        "wikidata": "Q3319611",
+        "wikipedia": "fr:Thunder Mesa Riverboat Landing",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7764191,
+          48.8711319
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1224807682",
+      "properties": {
+        "@id": "way/1224807682",
+        "area": "yes",
+        "building:part": "yes",
+        "name": "Rustler Roundup Shootin' Gallery",
+        "tourism": "attraction",
+        "wikidata": "Q3453570",
+        "wikipedia": "fr:Rustler Roundup Shootin' Gallery",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.775526,
+          48.8714968
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1230887898",
+      "properties": {
+        "@id": "way/1230887898",
+        "area": "yes",
+        "name": "La Cabane des Robinson",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.com/attractions/parc-disneyland/la-cabane-des-robinson/",
+        "wikidata": "Q3506650",
+        "wikipedia": "fr:La Cabane des Robinson",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737198,
+          48.8723327
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1234456621",
+      "properties": {
+        "@id": "way/1234456621",
+        "area": "yes",
+        "name": "Le Passage Enchanté d'Aladdin",
+        "tourism": "attraction",
+        "wikidata": "Q2262939",
+        "wikipedia": "fr:Le Passage enchanté d'Aladdin",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7754963,
+          48.8724481
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1237114453",
+      "properties": {
+        "@id": "way/1237114453",
+        "attraction": "dark_ride",
+        "indoor": "yes",
+        "layer": "1",
+        "manufacturer": "Intamin Amusement Rides",
+        "oneway": "yes",
+        "tunnel": "yes",
+        "waterway": "canal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7722065,
+          48.8740589
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1237114454",
+      "properties": {
+        "@id": "way/1237114454",
+        "attraction": "dark_ride",
+        "indoor": "yes",
+        "layer": "1",
+        "manufacturer": "Intamin Amusement Rides",
+        "oneway": "yes",
+        "tunnel": "yes",
+        "waterway": "canal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7720426,
+          48.8744406
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1243661105",
+      "properties": {
+        "@id": "way/1243661105",
+        "area": "yes",
+        "attraction": "dark_ride",
+        "building": "yes",
+        "layer": "1",
+        "name": "Pirates of the Caribbean",
+        "website": "https://www.disneylandparis.com/attractions/parc-disneyland/pirates-of-the-caribbean/",
+        "website:en": "https://www.disneylandparis.com/en-en/attractions/parc-disneyland/pirates-of-the-caribbean/",
+        "website:fr": "https://www.disneylandparis.com/fr-fr/attractions/parc-disneyland/pirates-of-the-caribbean/",
+        "wikidata": "Q1713564",
+        "wikipedia": "fr:Pirates of the Caribbean",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7722848,
+          48.8740493
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1267201555",
+      "properties": {
+        "@id": "way/1267201555",
+        "area": "yes",
+        "attraction": "dark_ride",
+        "building:part": "yes",
+        "duration": "00:02:00",
+        "name": "Blanche-Neige et les Sept Nains®",
+        "wikidata": "Q3487196",
+        "wikipedia": "fr:Snow White's Enchanted Wish",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7753076,
+          48.8732854
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1267201556",
+      "properties": {
+        "@id": "way/1267201556",
+        "area": "yes",
+        "attraction": "dark_ride",
+        "building:part": "yes",
+        "duration": "00:03:30",
+        "name": "Les Voyages de Pinocchio",
+        "wikidata": "Q3388788",
+        "wikipedia": "fr:Pinocchio's Daring Journey",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7750174,
+          48.8733717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1294761769",
+      "properties": {
+        "@id": "way/1294761769",
+        "area": "no",
+        "attraction": "boat_ride",
+        "covered": "yes",
+        "name": "Thunder Mesa Riverboat Landing",
+        "oneway": "yes",
+        "route": "ferry",
+        "source": "survey;knowledge;bing 2017",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/thunder-mesa-riverboat-landing/",
+        "wikidata": "Q661060",
+        "wikipedia": "fr:Rivers of America",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7734792,
+          48.8694089
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1355437020",
+      "properties": {
+        "@id": "way/1355437020",
+        "area": "yes",
+        "name": "Statue of Liberty Tableau",
+        "tourism": "attraction",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7774838,
+          48.8714416
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1356532182",
+      "properties": {
+        "@id": "way/1356532182",
+        "area": "yes",
+        "attraction": "dark_ride",
+        "building": "yes",
+        "dark_ride": "suspended",
+        "manufacturer": "Vekoma Rides Manufacturing B.V.",
+        "name": "Peter Pan's Flight",
+        "wikidata": "Q2916451",
+        "wikipedia": "fr:Peter Pan's Flight",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737526,
+          48.8737897
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1359852391",
+      "properties": {
+        "@id": "way/1359852391",
+        "area": "yes",
+        "height": "164",
+        "name": "Château de la Belle au bois dormant",
+        "name:en": "Sleeping Beauty Castle",
+        "subject:wikidata": "Q2746222",
+        "subject:wikipedia": "fr:Château de la Belle au bois dormant",
+        "tourism": "attraction",
+        "wheelchair": "yes",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7760143,
+          48.8731805
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/1361666414",
+      "properties": {
+        "@id": "way/1361666414",
+        "attraction": "log_flume",
+        "indoor": "yes",
+        "oneway": "yes",
+        "waterway": "canal",
+        "@geometry": "center"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7760729,
+          48.8752176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2596961709",
+      "properties": {
+        "@id": "node/2596961709",
+        "attraction": "show",
+        "fee": "no",
+        "name": "La Galerie de la Belle au Bois Dormant",
+        "opening_hours": "Mo-Su,PH 08:30-20:15",
+        "source": "survey",
+        "tourism": "gallery",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/la-galerie-de-la-belle-au-bois-dormant/",
+        "wheelchair": "no"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7759372,
+          48.8732478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2932069973",
+      "properties": {
+        "@id": "node/2932069973",
+        "name": "Town Square",
+        "network": "Horse-Drawn Streetcars",
+        "public_transport": "stop_position",
+        "railway": "tram_stop",
+        "tourism": "attraction",
+        "tram": "yes",
+        "website": "https://www.disneylandparis.fr/parcs-et-activites/attractions/parc-disneyland/horse-drawn-streetcars.html"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7788412,
+          48.8710741
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/2999825244",
+      "properties": {
+        "@id": "node/2999825244",
+        "name": "Main Street Vehicles",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/parcs-et-activites/attractions/parc-disneyland/main-street-vehicles.html"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7784603,
+          48.8709089
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/3065584403",
+      "properties": {
+        "@id": "node/3065584403",
+        "addr:postcode": "77700",
+        "name": "Le Haricot magique",
+        "name:en": "The Beanstalk",
+        "name:fr": "le Haricot magique",
+        "natural": "tree",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7755609,
+          48.8738905
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/4232097203",
+      "properties": {
+        "@id": "node/4232097203",
+        "name": "Central Plaza",
+        "network": "Horse-Drawn Streetcars",
+        "public_transport": "stop_position",
+        "railway": "tram_stop",
+        "tourism": "attraction",
+        "tram": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7768023,
+          48.8728254
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/5041144695",
+      "properties": {
+        "@id": "node/5041144695",
+        "addr:city": "Marne-la-Vallée",
+        "addr:postcode": "77777",
+        "addr:street": "Avenue Blanche Neige",
+        "name": "Mickey's PhilharMagic",
+        "name:en": "Mickey's PhilharMagic",
+        "name:fr": "Mickey et son Orchestre PhilharMagique",
+        "subject:wikidata": "Q1858262",
+        "subject:wikipedia": "fr:Mickey's PhilharMagic",
+        "tourism": "attraction",
+        "website": "https://www.chroniquedisney.fr/parc/2018-mickey-orchestre-philharmagique.htm"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7798537,
+          48.8744859
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11251453535",
+      "properties": {
+        "@id": "node/11251453535",
+        "alt_name": "Space Mountain",
+        "attraction": "roller_coaster",
+        "duration": "00:02:18",
+        "name": "Star Wars Hyperspace Mountain",
+        "operator": "Euro Disney",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/space-mountain-mission-2/",
+        "wheelchair": "no",
+        "wikidata": "Q125670165",
+        "wikipedia": "fr:Space Mountain (Disneyland Paris)"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7792857,
+          48.874072
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11251510637",
+      "properties": {
+        "@id": "node/11251510637",
+        "attraction": "expo",
+        "description": "Attraction d'après le film « Vingt Mille Lieues sous les Mers » (1954)",
+        "name": "Les Mystères du Nautilus",
+        "source": "Cadastre. Mise à jour : 2009; recalage bing",
+        "tourism": "attraction",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/les-mysteres-du-nautilus/",
+        "wheelchair": "yes",
+        "wikidata": "Q3234087",
+        "wikipedia": "fr:Les Mystères du Nautilus"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7795955,
+          48.8734612
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11308499084",
+      "properties": {
+        "@id": "node/11308499084",
+        "attraction": "dark_ride",
+        "duration": "00:10:00",
+        "name": "\"it's a small world\"",
+        "operator": "Euro Disney Associés S.A.S.",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/its-a-small-world/",
+        "wikidata": "Q285105",
+        "wikipedia": "fr:It's a Small World"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7760706,
+          48.8748532
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11309964890",
+      "properties": {
+        "@id": "node/11309964890",
+        "addr:city": "Marne-la-Vallée",
+        "addr:postcode": "77777",
+        "addr:street": "Avenue Blanche Neige",
+        "attraction": "amusement_ride",
+        "construction": "yes",
+        "duration": "00:04:30",
+        "name": "Star Tours : L'Aventure Continue",
+        "name:en": "Star Tours: The Adventures Continue*",
+        "name:es": "Star Tours: La Aventura continúa*",
+        "name:fr": "Star Tours : L'Aventure Continue",
+        "source": "Cadastre. Mise à jour : 2009;bing;survey",
+        "website": "https://www.disneylandparis.fr/attractions/parc-disneyland/star-tours/",
+        "wikidata": "Q3496988",
+        "wikipedia": "fr:Star Tours: The Adventures Continue"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7790507,
+          48.8749098
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11309964892",
+      "properties": {
+        "@id": "node/11309964892",
+        "amenity": "theatre",
+        "attraction": "show",
+        "name": "Meet Mickey Mouse",
+        "name:en": "Meet Mickey Mouse",
+        "name:fr": "Rencontre avec Mickey Mouse",
+        "old_name": "Fantasy Festival Stage",
+        "source": "survey",
+        "tourism": "attraction",
+        "wall": "no",
+        "website": "https://www.disneylandparis.fr/boutiques/parc-disneyland/meet-mickey-photographs/",
+        "wheelchair": "yes"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737718,
+          48.87446
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971759",
+      "properties": {
+        "@id": "node/11551971759",
+        "name": "Pirate Lookout",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7730287,
+          48.8727322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971760",
+      "properties": {
+        "@id": "node/11551971760",
+        "name": "Le Ventre de la Terre",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7737763,
+          48.8725063
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971761",
+      "properties": {
+        "@id": "node/11551971761",
+        "name": "Pegleg Point",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7726214,
+          48.8728315
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971762",
+      "properties": {
+        "@id": "node/11551971762",
+        "name": "Rocher-Qui-Bascule",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7734659,
+          48.8726092
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971764",
+      "properties": {
+        "@id": "node/11551971764",
+        "name": "Bottomless Pit",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7731443,
+          48.872761
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11551971765",
+      "properties": {
+        "@id": "node/11551971765",
+        "attraction": "maze",
+        "name": "Dead Man's Maze"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7732506,
+          48.8727871
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/11554182410",
+      "properties": {
+        "@id": "node/11554182410",
+        "name": "Skull Rock",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.773487,
+          48.8730406
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12537370910",
+      "properties": {
+        "@id": "node/12537370910",
+        "name": "Spyglass Hill",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.7730053,
+          48.8727645
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/12544309283",
+      "properties": {
+        "@id": "node/12544309283",
+        "name": "Horse-Drawn Streetcars",
+        "tourism": "attraction"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.778876,
+          48.8710386
+        ]
+      }
+    }
+  ]
+}
