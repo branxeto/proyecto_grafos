@@ -244,7 +244,7 @@ def seccion_fechas(cur, nodos):
     return lineas, fechas
 
 
-def seccion_fechas_detalle(cur, nodos):
+def seccion_fechas_detalle(cur, nodos, fechas):
     cur.execute("SELECT id, nombre FROM atracciones")
     nombres = dict(cur.fetchall())
 
@@ -265,6 +265,25 @@ def seccion_fechas_detalle(cur, nodos):
     alguna_vez_mayor_cero = {r[0] for r in cur.fetchall()}
 
     lineas = ["\n## 6b. Detalle de esperas\n"]
+
+    lineas.append(
+        "\n### Nodos sin dato por fecha (reconciliación con §6)\n"
+        "La §6 cuenta, por fecha, cuántos de los 37 nodos tienen al menos una fila en "
+        "`tiempos_espera` para esa fecha. Ese conteo varía por fecha y **no** es lo mismo que "
+        "\"nunca tiene dato en ninguna fecha\" (eso se lista en la siguiente subsección, con 3 "
+        "nodos). La diferencia (p. ej. 4 nodos sin dato el 2026-11-01 vs. 3 nodos sin dato "
+        "nunca) se explica porque un nodo puede tener dato en unas fechas y no en otras.\n\n"
+    )
+    lineas.append("| fecha | nodos sin dato (nombre) |\n|---|---|\n")
+    for fecha in fechas:
+        cur.execute(
+            "SELECT a.nombre FROM atracciones a WHERE a.id IN %s "
+            "AND NOT EXISTS (SELECT 1 FROM tiempos_espera t WHERE t.atraccion_id = a.id AND t.dia = %s) "
+            "ORDER BY a.nombre",
+            (tuple(nodos), fecha),
+        )
+        faltantes = [r[0] for r in cur.fetchall()]
+        lineas.append(f"| {fecha} | {', '.join(faltantes) if faltantes else '—'} |\n")
 
     lineas.append(f"\n### Nodos del grafo sin ninguna fila en `tiempos_espera` (ninguna fecha)\n")
     if not sin_ninguna:
@@ -411,10 +430,10 @@ def main():
     reporte += seccion_nulos(cur)
     reporte += seccion_cruce_osm(cur)
 
-    lineas, _ = seccion_fechas(cur, nodos)
+    lineas, fechas = seccion_fechas(cur, nodos)
     reporte += lineas
 
-    reporte += seccion_fechas_detalle(cur, nodos)
+    reporte += seccion_fechas_detalle(cur, nodos, fechas)
 
     reporte += seccion_grafo(cur)
     reporte += seccion_correcciones(cur)

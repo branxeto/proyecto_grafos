@@ -84,6 +84,18 @@ Esperado sin match: Frontierland Playground, Pirates' Beach ✅
 
 ## 6b. Detalle de esperas
 
+### Nodos sin dato por fecha (reconciliación con §6)
+La §6 cuenta, por fecha, cuántos de los 37 nodos tienen al menos una fila en `tiempos_espera` para esa fecha. Ese conteo varía por fecha y **no** es lo mismo que "nunca tiene dato en ninguna fecha" (eso se lista en la siguiente subsección, con 3 nodos). La diferencia (p. ej. 4 nodos sin dato el 2026-11-01 vs. 3 nodos sin dato nunca) se explica porque un nodo puede tener dato en unas fechas y no en otras.
+
+| fecha | nodos sin dato (nombre) |
+|---|---|
+| 2026-11-01 | Disneyland Railroad Discoveryland Station, Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Pirate Galleon |
+| 2026-11-02 | Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Les Voyages de Pinocchio, Pirate Galleon |
+| 2026-11-03 | Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Les Voyages de Pinocchio, Pirate Galleon |
+| 2026-11-04 | Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Les Voyages de Pinocchio, Pirate Galleon |
+| 2026-11-05 | Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Les Voyages de Pinocchio, Pirate Galleon |
+| 2026-11-06 | Adventure Isle, Blanche-Neige et les Sept Nains®, Casey Jr. – le Petit Train du Cirque, Disneyland Railroad Discoveryland Station, Disneyland Railroad Fantasyland Station, Disneyland Railroad Frontierland Depot, Disneyland Railroad Main Street Station, Frontierland Playground, La Cabane des Robinson, Le Carrousel de Lancelot, Le Passage Enchanté d'Aladdin, Le Pays des Contes de Fées, presented by Vittel, Les Mystères du Nautilus, Les Voyages de Pinocchio, Pirate Galleon, Pirates' Beach |
+
 ### Nodos del grafo sin ninguna fila en `tiempos_espera` (ninguna fecha)
 | id | nombre |
 |---|---|
