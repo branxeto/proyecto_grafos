@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Planificador — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Planificador (§4): contenedor con estado. Hijos: ListaAtracciones (2.1), MapaParque (2.2) e Itinerario. -->
+<section id="planificador" class="ro-plan" aria-labelledby="ro-plan-title" style="font-family: var(--font-body); color: var(--cream)">
+  <div class="ro-plan-head">
+    <div>
+      <h2 id="ro-plan-title" class="ro-h2">Arma tu recorrido.</h2>
+    </div>
+    <p class="ro-plan-lead">Elige fecha, hora y atracciones. El orden en que las marcas define la prioridad si el tiempo no alcanza.</p>
+    <sc-if value="{{debug}}" hint-placeholder-val="{{ false }}">
+      <div class="ro-debugbar" role="group" aria-label="Escenario de prueba">
+        <span class="ro-debugbar-k">Escenario de prueba</span>
+        <sc-for list="{{escenarios}}" as="e" hint-placeholder-count="4">
+          <button type="button" class="ro-dbg" aria-pressed="{{e.pressed}}" onClick="{{e.pick}}">{{e.label}}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <!-- Anuncios para lectores de pantalla (estado del cálculo) -->
+  <p class="ro-sr" role="status" aria-live="polite">{{anuncio}}</p>
+
+  <sc-if value="{{cargando}}" hint-placeholder-val="{{ false }}">
+    <p class="ro-plan-state" role="status">Cargando datos del parque…</p>
+  </sc-if>
+  <sc-if value="{{errorCarga}}" hint-placeholder-val="{{ false }}">
+    <p class="ro-plan-state" role="alert" style="color: var(--error)">No se pudieron cargar los datos del parque.</p>
+  </sc-if>
+
+  <sc-if value="{{listo}}" hint-placeholder-val="{{ true }}">
+    <div class="ro-plan-grid">
+      <dc-import name="ListaAtracciones" hint-size="100%,640px" park="{{park}}" fecha="{{fecha}}" hora="{{hora}}" seleccion="{{seleccion}}" modo="{{modo}}" resultado="{{resultado}}" solicitud="{{solicitud}}" mensaje-hora="{{mensajeHora}}" error-calculo="{{errorCalculo}}" acciones="{{acciones}}"></dc-import>
+      <div class="ro-plan-right">
+        <dc-import name="MapaParque" hint-size="100%,640px" park="{{park}}" fecha="{{fecha}}" seleccion="{{seleccion}}" modo="{{modo}}" resultado="{{resultado}}" hover-id="{{hoverId}}" debug="{{debug}}" acciones="{{acciones}}"></dc-import>
+        <sc-if value="{{hayResultado}}" hint-placeholder-val="{{ false }}">
+          <dc-import name="Itinerario" hint-size="100%,420px" park="{{park}}" resultado="{{resultado}}" solicitud="{{solicitud}}" seleccion="{{seleccion}}"></dc-import>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+/* Planificador — dueño del estado:
+   park · fecha · hora · seleccion (orden = prioridad) · modo ('seleccion'|'calculando'|'resultado')
+   resultado (RouteResponse) · solicitud (RouteRequest enviada) · mensajeHora · errorCalculo · hoverId */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    this._alive = true;
+    this._calc = 0;
+    this.setState({
+      seleccion: [], modo: 'seleccion', resultado: null, solicitud: null,
+      mensajeHora: '', errorCalculo: '', hoverId: null, anuncio: '',
+      debug: RutaLogic.debugActivo(), escenario: 'auto'
+    });
+    RutaApi.getPark().then(function (park) {
+      if (!self._alive) return;
+      var f0 = park.fechas[0];
+      self.setState({ park: park, fecha: f0.fecha, hora: f0.apertura });
+    }).catch(function () {
+      if (self._alive) self.setState({ errorCarga: true });
+    });
+  }
+  componentWillUnmount() { this._alive = false; }
+
+  /* ---------- acciones (estables: se pasan a los hijos) ---------- */
+  getAcciones() {
+    if (this._acciones) return this._acciones;
+    var self = this;
+    this._acciones = {
+      fecha: function (iso) { if (self.st().modo === 'seleccion') self.setState({ fecha: iso, mensajeHora: '' }); },
+      hora: function (v) { if (self.st().modo === 'seleccion') self.setState({ hora: v, mensajeHora: '' }); },
+      toggle: function (id) {
+        if (self.st().modo !== 'seleccion') return;
+        self.setState({ seleccion: RutaLogic.toggleSeleccion(self.st().seleccion || [], id) });
+      },
+      quitar: function (id) { self.setState({ seleccion: RutaLogic.quitar(self.st().seleccion || [], id) }); },
+      calcular: function () { self.calcular(); },
+      editar: function () {
+        self.setState({ modo: 'seleccion', resultado: null, solicitud: null, errorCalculo: '', anuncio: 'Edición de la selección.' });
+      },
+      hover: function (id) { if (self.st().hoverId !== id) self.setState({ hoverId: id }); }
+    };
+    return this._acciones;
+  }
+  st() { return this.state || {}; }
+
+  /* ---------- §4.4 / §4.6: cálculo con duración mínima visible ---------- */
+  calcular() {
+    var self = this, s = this.st();
+    if (!s.park || s.modo === 'calculando') return;
+    var seleccion = s.seleccion || [];
+    var v = RutaLogic.validarHora(s.hora, RutaLogic.buscarFecha(s.park, s.fecha));
+    var escenario = s.debug && s.escenario !== 'auto' ? s.escenario : undefined;
+    if (!v.ok || !seleccion.length) return;
+    var req = RutaLogic.construirSolicitud(s.fecha, s.hora, seleccion);
+    var id = ++this._calc;
+    this.setState({ modo: 'calculando', mensajeHora: '', errorCalculo: '', hoverId: null, anuncio: 'Calculando ruta óptima…' });
+    var minimo = new Promise(function (r) { setTimeout(r, RutaLogic.ANIM.minCalculo * 1000); });
+    Promise.all([RutaApi.postRoute(req, escenario), minimo]).then(function (out) {
+      if (!self._alive || id !== self._calc) return;
+      var res = out[0];
+      if (res.estado === 'hora_invalida') {
+        self.setState({ modo: 'seleccion', resultado: null, solicitud: null, mensajeHora: res.mensaje, anuncio: res.mensaje });
+        return;
+      }
+      var anuncio = 'Ruta calculada: ' + RutaLogic.resumen(res) + '.' + (res.estado === 'parcial' ? ' ' + RutaLogic.avisoDescartadas(res.descartadas) : '');
+      self.setState({ modo: 'resultado', resultado: res, solicitud: req, anuncio: anuncio });
+      if (RutaLogic.esMovil()) {
+        setTimeout(function () {
+          var el = document.getElementById('ro-mapa');
+          if (el) el.scrollIntoView({ behavior: RutaLogic.prefiereMenosMovimiento() ? 'auto' : 'smooth', block: 'start' });
+        }, 80);
+      }
+    }).catch(function () {
+      if (!self._alive || id !== self._calc) return;
+      self.setState({ modo: 'seleccion', errorCalculo: 'No se pudo calcular la ruta. Intenta de nuevo.', anuncio: 'No se pudo calcular la ruta.' });
+    });
+  }
+
+  renderVals() {
+    var self = this, s = this.st();
+    var park = s.park || null;
+    var escenarios = [['auto', 'Automático'], ['ok', 'ok'], ['parcial', 'parcial'], ['hora_invalida', 'hora_invalida']].map(function (e) {
+      return {
+        label: e[1],
+        pressed: (s.escenario || 'auto') === e[0] ? 'true' : 'false',
+        pick: function () { self.setState({ escenario: e[0] }); }
+      };
+    });
+    return {
+      debug: !!s.debug,
+      escenarios: escenarios,
+      anuncio: s.anuncio || '',
+      cargando: !park && !s.errorCarga,
+      errorCarga: !!s.errorCarga,
+      listo: !!park,
+      park: park,
+      fecha: s.fecha || '',
+      hora: s.hora || '',
+      seleccion: s.seleccion || [],
+      modo: s.modo || 'seleccion',
+      resultado: s.resultado || null,
+      solicitud: s.solicitud || null,
+      mensajeHora: s.mensajeHora || '',
+      errorCalculo: s.errorCalculo || '',
+      hoverId: s.hoverId || null,
+      hayResultado: s.modo === 'resultado' && !!s.resultado,
+      acciones: this.getAcciones()
+    };
+  }
+}
+</script>
+</body>
+</html>

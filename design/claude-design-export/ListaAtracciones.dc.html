@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lista de atracciones — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Panel 2.1 (§4.2 y §4.5): selección → "Atracciones seleccionadas" -->
+<aside class="ro-panel ro-list-panel" aria-labelledby="ro-list-title" style="font-family: var(--font-body); color: var(--cream)">
+  <div class="ro-panel-head">
+    <h3 id="ro-list-title" class="ro-panel-title">{{titulo}}</h3>
+  </div>
+
+  <div class="ro-panel-body" ref="{{bodyRef}}">
+    <sc-if value="{{cargando}}" hint-placeholder-val="{{ false }}">
+      <p class="ro-plan-state" role="status">Cargando datos del parque…</p>
+    </sc-if>
+
+    <!-- ===== Modo selección (y calculando) ===== -->
+    <sc-if value="{{modoSel}}" hint-placeholder-val="{{ true }}">
+      <div class="ro-block">
+        <span class="ro-label" id="ro-fecha-label">Fecha de visita</span>
+        <div class="ro-chips" role="group" aria-labelledby="ro-fecha-label">
+          <sc-for list="{{fechas}}" as="f" hint-placeholder-count="5">
+            <button type="button" class="{{f.cls}}" aria-pressed="{{f.pressed}}" aria-label="{{f.aria}}" disabled="{{bloqueado}}" onClick="{{f.pick}}">
+              <span class="ro-chip-dia">{{f.label}}</span>
+              <span class="ro-chip-hora">{{f.horario}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="ro-block">
+        <label class="ro-label" for="ro-hora">Hora de inicio del recorrido</label>
+        <div class="ro-hora-row">
+          <input id="ro-hora" type="time" class="{{horaCls}}" value="{{hora}}" disabled="{{bloqueado}}" onChange="{{onHora}}" aria-invalid="{{horaInvalidaStr}}" aria-describedby="ro-hora-msg">
+          <div class="ro-disp">
+            <span class="ro-disp-k">Tiempo disponible</span>
+            <span class="ro-disp-v">{{disponible}}</span>
+          </div>
+        </div>
+        <p id="ro-hora-msg" class="ro-error" aria-live="polite">{{horaError}}</p>
+      </div>
+
+      <div class="ro-block">
+        <div class="ro-partida">
+          <span class="ro-entry-icon" aria-hidden="true"></span>
+          <div>
+            <span class="ro-partida-k">Punto de partida</span>
+            <span class="ro-partida-v"><span class="ro-station" aria-hidden="true"></span>{{entradaNombre}}</span>
+          </div>
+        </div>
+      </div>
+
+      <sc-for list="{{zonas}}" as="z" hint-placeholder-count="5">
+        <div class="ro-zona">
+          <button type="button" class="ro-zona-head" aria-expanded="{{z.expandedStr}}" aria-controls="{{z.domId}}" onClick="{{z.toggle}}">
+            <span class="ro-zona-nombre">{{z.nombre}}</span>
+            <span class="{{z.countCls}}" aria-label="{{z.countAria}}">{{z.countTxt}}</span>
+            <svg class="{{z.chevCls}}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6l4 4 4-4"></path>
+            </svg>
+          </button>
+          <sc-if value="{{z.expanded}}" hint-placeholder-val="{{ true }}">
+            <ul class="ro-rows" id="{{z.domId}}">
+              <sc-for list="{{z.items}}" as="it" hint-placeholder-count="6">
+                <li>
+                  <label class="{{it.rowCls}}" onMouseEnter="{{it.enter}}" onMouseLeave="{{it.leave}}">
+                    <input type="checkbox" class="ro-check" checked="{{it.checked}}" disabled="{{bloqueado}}" onChange="{{it.toggle}}" onFocus="{{it.enter}}" onBlur="{{it.leave}}">
+                    <span class="ro-box" aria-hidden="true">{{it.ordenTxt}}</span>
+                    <span class="ro-row-name">
+                      <sc-if value="{{it.estacion}}" hint-placeholder-val="{{ false }}">
+                        <span class="ro-station" title="Estación de tren" aria-hidden="true"></span>
+                      </sc-if>
+                      <span>{{it.nombre}}</span>
+                      <span class="ro-sr">{{it.srExtra}}</span>
+                    </span>
+                    <sc-if value="{{it.sinDato}}" hint-placeholder-val="{{ false }}">
+                      <span class="ro-tag">Sin registro de espera</span>
+                    </sc-if>
+                    <sc-if value="{{it.conDato}}" hint-placeholder-val="{{ true }}">
+                      <span class="ro-wait">{{it.esperaTxt}}</span>
+                    </sc-if>
+                  </label>
+                </li>
+              </sc-for>
+            </ul>
+          </sc-if>
+        </div>
+      </sc-for>
+    </sc-if>
+
+    <!-- ===== Modo resultado: orden del recorrido + descartadas ===== -->
+    <sc-if value="{{enRes}}" hint-placeholder-val="{{ false }}">
+      <div class="ro-ctx">
+        <span>{{contexto}}</span>
+        <button type="button" class="ro-btn2" onClick="{{editar}}">Editar selección</button>
+      </div>
+      <div class="ro-block">
+        <div class="ro-partida">
+          <span class="ro-entry-icon" aria-hidden="true"></span>
+          <div>
+            <span class="ro-partida-k">Salida</span>
+            <span class="ro-partida-v">{{entradaNombre}}</span>
+          </div>
+          <span class="ro-partida-hora">{{salida}}</span>
+        </div>
+      </div>
+      <ol class="ro-res-list" aria-label="Orden del recorrido">
+        <sc-for list="{{paradas}}" as="p" hint-placeholder-count="8">
+          <li class="ro-res-row" onMouseEnter="{{p.enter}}" onMouseLeave="{{p.leave}}">
+            <span class="ro-res-num" aria-hidden="true">{{p.orden}}</span>
+            <span class="ro-res-name"><span class="ro-sr">Parada {{p.orden}}: </span>{{p.nombre}}<span class="ro-res-zone">{{p.zona}}</span></span>
+            <span class="ro-res-time"><span class="ro-sr">llegada </span>{{p.llegada}}</span>
+          </li>
+        </sc-for>
+      </ol>
+      <sc-if value="{{hayDescartadas}}" hint-placeholder-val="{{ false }}">
+        <p class="ro-res-sec">{{descartadasTitulo}}</p>
+        <ul class="ro-res-list" aria-label="Atracciones fuera de tiempo">
+          <sc-for list="{{descartadas}}" as="d" hint-placeholder-count="3">
+            <li class="ro-desc-row" onMouseEnter="{{d.enter}}" onMouseLeave="{{d.leave}}">
+              <span class="ro-desc-dot" aria-hidden="true"></span>
+              <span class="ro-desc-name">{{d.nombre}}<span class="ro-desc-tag">Fuera de tiempo</span></span>
+              <button type="button" class="ro-quitar" aria-label="{{d.aria}}" onClick="{{d.quitar}}">Quitar</button>
+            </li>
+          </sc-for>
+        </ul>
+      </sc-if>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{hayErrorCalculo}}" hint-placeholder-val="{{ false }}">
+    <p class="ro-calc-err" role="alert">{{errorCalculo}}</p>
+  </sc-if>
+  <div class="ro-panel-foot">
+    <div>
+      <span class="ro-foot-n">{{nSelTxt}}</span>
+      <span class="{{footHintCls}}">{{footHint}}</span>
+    </div>
+    <button type="button" class="ro-btn" disabled="{{btnDisabled}}" aria-busy="{{calculandoStr}}" onClick="{{onCalcular}}">{{btnTxt}}</button>
+  </div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"park":{"editor":null},"fecha":{"editor":null},"hora":{"editor":null},"seleccion":{"editor":null},"modo":{"editor":null},"resultado":{"editor":null},"solicitud":{"editor":null},"mensajeHora":{"editor":null},"errorCalculo":{"editor":null},"acciones":{"editor":null},"$preview":{"width":440,"height":820}}'>
+/* ListaAtracciones (panel 2.1). Presentacional: recibe el estado del Planificador
+   y le devuelve las acciones. Sin props (artboard suelto) carga park.json y funciona solo. */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    this._movil = RutaLogic.esMovil();
+    this.setState({ zonasAbiertas: {} });
+    if (this.props.park === undefined) {
+      RutaApi.getPark().then(function (park) {
+        self.setState({ demoPark: park, fecha: park.fechas[0].fecha, hora: park.fechas[0].apertura, seleccion: [] });
+      });
+    }
+  }
+  /* Contexto efectivo: props del Planificador o estado local (modo demo). */
+  ctx() {
+    var p = this.props, s = this.state || {}, self = this;
+    if (p.park !== undefined) {
+      return { park: p.park, fecha: p.fecha, hora: p.hora, seleccion: p.seleccion || [], modo: p.modo || 'seleccion', resultado: p.resultado || null, solicitud: p.solicitud || null, mensajeHora: p.mensajeHora || '', errorCalculo: p.errorCalculo || '', acciones: p.acciones || {} };
+    }
+    if (!this._demo) {
+      this._demo = {
+        fecha: function (iso) { self.setState({ fecha: iso }); },
+        hora: function (v) { self.setState({ hora: v }); },
+        toggle: function (id) { self.setState({ seleccion: RutaLogic.toggleSeleccion((self.state || {}).seleccion || [], id) }); },
+        quitar: function () {}, calcular: function () {}, editar: function () {}, hover: function () {}
+      };
+    }
+    return { park: s.demoPark || null, fecha: s.fecha, hora: s.hora, seleccion: s.seleccion || [], modo: 'seleccion', resultado: null, solicitud: null, mensajeHora: '', errorCalculo: '', acciones: this._demo };
+  }
+  /* Al cambiar de modo (selección ↔ resultado) el contenido vuelve al inicio. */
+  componentDidUpdate() {
+    var modo = this.ctx().modo;
+    if (this._modoPrev !== undefined && this._modoPrev !== modo && modo !== 'calculando' && this._body) this._body.scrollTop = 0;
+    this._modoPrev = modo;
+  }
+  getBodyRef() {
+    if (!this._bodyRef) { var self = this; this._bodyRef = function (el) { self._body = el; }; }
+    return this._bodyRef;
+  }
+  toggleZona(nombre, abierta) {
+    var next = Object.assign({}, (this.state || {}).zonasAbiertas || {});
+    next[nombre] = !abierta;
+    this.setState({ zonasAbiertas: next });
+  }
+  renderVals() {
+    var self = this, s = this.state || {}, c = this.ctx(), A = c.acciones, park = c.park;
+    var modo = c.modo, enRes = modo === 'resultado' && !!c.resultado, calc = modo === 'calculando';
+    var sel = c.seleccion, n = sel.length;
+    var base = {
+      titulo: enRes ? 'Atracciones seleccionadas' : 'Lista de atracciones',
+      enRes: enRes, modoSel: !!park && !enRes, cargando: !park, bloqueado: calc, bodyRef: this.getBodyRef(),
+      editar: function () { A.editar && A.editar(); },
+      onCalcular: function () { A.calcular && A.calcular(); },
+      calculandoStr: calc ? 'true' : 'false',
+      errorCalculo: c.errorCalculo, hayErrorCalculo: !!c.errorCalculo
+    };
+    if (!park) {
+      return Object.assign(base, { fechas: [], zonas: [], paradas: [], descartadas: [], hayDescartadas: false, hora: '', horaCls: 'ro-time', horaInvalidaStr: 'false', horaError: '', disponible: '—', entradaNombre: '', nSelTxt: '', footHint: '', footHintCls: 'ro-foot-hint', btnDisabled: true, btnTxt: 'Calcular ruta' });
+    }
+    var f = RutaLogic.buscarFecha(park, c.fecha);
+    var v = RutaLogic.validarHora(c.hora, f);
+    var idx = RutaLogic.indice(park);
+    var entrada = RutaLogic.entrada(park);
+    var hover = function (id) { return { enter: function () { A.hover && A.hover(id); }, leave: function () { A.hover && A.hover(null); } }; };
+
+    /* --- selección --- */
+    var fechas = park.fechas.map(function (x) {
+      var on = x.fecha === c.fecha;
+      return {
+        label: RutaLogic.fechaCorta(x.fecha), horario: RutaLogic.horario(x),
+        aria: RutaLogic.fechaLarga(x.fecha) + ', horario ' + x.apertura + ' a ' + x.cierre,
+        cls: on ? 'ro-chip is-on' : 'ro-chip', pressed: on ? 'true' : 'false',
+        pick: function () { A.fecha && A.fecha(x.fecha); }
+      };
+    });
+    var abiertas = s.zonasAbiertas || {};
+    var zonas = RutaLogic.agrupar(park).map(function (g, gi) {
+      var expanded = abiertas.hasOwnProperty(g.nombre) ? abiertas[g.nombre] : !self._movil;
+      var nz = 0;
+      var items = g.nodos.map(function (nd) {
+        var i = sel.indexOf(nd.id), on = i >= 0;
+        if (on) nz++;
+        var esp = RutaLogic.espera(nd, c.fecha), est = RutaLogic.esEstacion(nd), h = hover(nd.id);
+        return {
+          nombre: nd.nombre, checked: on, ordenTxt: on ? String(i + 1) : '',
+          rowCls: on ? 'ro-row is-on' : 'ro-row', estacion: est,
+          sinDato: esp === null, conDato: esp !== null, esperaTxt: esp === null ? '' : esp + ' min',
+          srExtra: (est ? ' (estación de tren)' : '') + (on ? ', orden ' + (i + 1) : ''),
+          toggle: function () { A.toggle && A.toggle(nd.id); }, enter: h.enter, leave: h.leave
+        };
+      });
+      return {
+        nombre: g.nombre, domId: 'ro-zona-' + gi, expanded: expanded, expandedStr: expanded ? 'true' : 'false',
+        chevCls: expanded ? 'ro-chev' : 'ro-chev is-closed',
+        countTxt: nz ? nz + '/' + items.length : String(items.length),
+        countCls: nz ? 'ro-zona-count has-sel' : 'ro-zona-count',
+        countAria: nz ? nz + ' de ' + items.length + ' seleccionadas' : items.length + ' atracciones',
+        items: items, toggle: function () { self.toggleZona(g.nombre, expanded); }
+      };
+    });
+
+    /* --- resultado --- */
+    var res = c.resultado, sol = c.solicitud;
+    var paradas = enRes ? res.itinerario.map(function (it) {
+      var h = hover(it.id);
+      return { orden: it.orden, nombre: it.nombre, zona: idx[it.id] ? idx[it.id].zona : '', llegada: it.llegada, enter: h.enter, leave: h.leave };
+    }) : [];
+    var descartadas = enRes ? res.descartadas.filter(function (d) { return sel.indexOf(d.id) >= 0; }).map(function (d) {
+      var h = hover(d.id);
+      return { nombre: d.nombre, aria: 'Quitar ' + d.nombre + ' de la selección', quitar: function () { A.quitar && A.quitar(d.id); }, enter: h.enter, leave: h.leave };
+    }) : [];
+    var stale = enRes && sol && !RutaLogic.mismaSeleccion(sel, sol.seleccion);
+
+    var hint, hintCls = 'ro-foot-hint';
+    if (calc) hint = 'Calculando ruta óptima…';
+    else if (enRes) { hint = stale ? 'Selección modificada · recalcula' : 'Edita la selección para cambiar fecha u hora'; if (stale) hintCls += ' is-warn'; }
+    else if (!v.ok) hint = 'Revisa la hora de inicio';
+    else if (n === 0) hint = 'Marca al menos una atracción';
+    else hint = 'Orden de marcado = prioridad';
+
+    return Object.assign(base, {
+      fechas: fechas,
+      hora: c.hora || '',
+      onHora: function (e) { A.hora && A.hora(e.target.value); },
+      horaCls: (v.ok && !c.mensajeHora) ? 'ro-time' : 'ro-time is-bad',
+      horaInvalidaStr: (v.ok && !c.mensajeHora) ? 'false' : 'true',
+      horaError: c.mensajeHora || v.mensaje,
+      disponible: v.ok ? RutaLogic.fmtDuracion(v.disponibleMin) : '—',
+      entradaNombre: entrada ? entrada.nombre : '',
+      zonas: zonas,
+      contexto: enRes && sol ? RutaLogic.fechaCorta(sol.fecha) + ' · inicio ' + sol.hora_inicio : '',
+      salida: enRes ? RutaLogic.horaSalida(res, sol) : '',
+      paradas: paradas,
+      descartadas: descartadas,
+      hayDescartadas: descartadas.length > 0,
+      descartadasTitulo: 'Fuera de tiempo (' + descartadas.length + ')',
+      nSelTxt: RutaLogic.plural(n, 'seleccionada', 'seleccionadas'),
+      footHint: hint, footHintCls: hintCls,
+      btnDisabled: calc || !v.ok || n === 0,
+      btnTxt: calc ? 'Calculando…' : 'Calcular ruta'
+    });
+  }
+}
+</script>
+</body>
+</html>

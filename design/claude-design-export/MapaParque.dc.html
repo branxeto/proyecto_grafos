@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa del parque — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Panel 2.2 (§4.3–§4.5): ilustración + capa de datos + estados Calculando / Resultado -->
+<section id="ro-mapa" class="ro-panel ro-map-panel" aria-labelledby="ro-map-title" style="font-family: var(--font-body); color: var(--cream); scroll-margin-top: 12px">
+  <div class="ro-panel-head">
+    <h3 id="ro-map-title" class="ro-panel-title">Mapa del parque</h3>
+    <div class="ro-map-tools">
+      <div class="ro-legend" aria-hidden="true">
+        <sc-if value="{{leyendaSel}}" hint-placeholder-val="{{ true }}">
+          <span class="ro-legend-i"><span class="ro-lg"></span>Atracción</span>
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--est"></span>Estación</span>
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--ent"></span>Entrada</span>
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--sel"></span>Seleccionada</span>
+        </sc-if>
+        <sc-if value="{{leyendaRes}}" hint-placeholder-val="{{ false }}">
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--ent"></span>Entrada</span>
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--ruta"></span>Ruta</span>
+          <span class="ro-legend-i"><span class="ro-lg ro-lg--desc"></span>Fuera de tiempo</span>
+        </sc-if>
+      </div>
+      <sc-if value="{{debug}}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="ro-dbg" aria-pressed="{{osmPressed}}" onClick="{{toggleOsm}}">Superponer OSM 40%</button>
+      </sc-if>
+    </div>
+  </div>
+  <div class="ro-stage">
+    <div class="{{boxCls}}" onMouseLeave="{{clearHover}}">
+      <!-- Capa 1: ilustración (assets/mapa-parque.svg, viewBox 0 0 737 757) -->
+      <img class="ro-map-layer ro-map-ill" src="assets/mapa-parque.svg" alt="" aria-hidden="true" width="737" height="757">
+      <sc-if value="{{osmOn}}" hint-placeholder-val="{{ false }}">
+        <img class="ro-map-layer ro-map-osm" src="assets/osm_base_alineada.png" alt="" aria-hidden="true" width="737" height="757">
+      </sc-if>
+      <div aria-hidden="true">
+        <span class="ro-zl" style="left: 54%; top: 29.5%">Fantasyland</span>
+        <span class="ro-zl" style="left: 86%; top: 44%">Discoveryland</span>
+        <span class="ro-zl" style="left: 22%; top: 63.5%">Adventureland</span>
+        <span class="ro-zl" style="left: 25%; top: 74.5%">Frontierland</span>
+        <span class="ro-zl" style="left: 72.5%; top: 55%; transform: translate(-50%, -50%) rotate(46deg)">Main Street U.S.A.</span>
+      </div>
+
+      <!-- Capa 2: red de aristas (39) -->
+      <svg class="ro-map-svg" viewBox="0 0 737 757" aria-hidden="true">
+        <sc-for list="{{aristas}}" as="e" hint-placeholder-count="39">
+          <line class="{{e.cls}}" x1="{{e.x1}}" y1="{{e.y1}}" x2="{{e.x2}}" y2="{{e.y2}}"></line>
+        </sc-for>
+        <sc-for list="{{aristasHit}}" as="e" hint-placeholder-count="39">
+          <line class="ro-edge-hit" x1="{{e.x1}}" y1="{{e.y1}}" x2="{{e.x2}}" y2="{{e.y2}}" onMouseEnter="{{e.enter}}" onMouseLeave="{{e.leave}}"></line>
+        </sc-for>
+      </svg>
+
+      <!-- Capa 3: ruta (flechas) — solo en estado Resultado -->
+      <sc-if value="{{enRes}}" hint-placeholder-val="{{ false }}">
+        <dc-import name="RutaOverlay" style="position: absolute; inset: 0; z-index: 1" hint-size="100%,100%" park="{{park}}" resultado="{{resultado}}" tramo-activo="{{tramoActivo}}" al-hover-tramo="{{onTramo}}"></dc-import>
+      </sc-if>
+
+      <!-- Capa 4: nodos (37) -->
+      <div class="{{entCls}}" style="left: {{entrada.left}}; top: {{entrada.top}}" onMouseEnter="{{entrada.enter}}" onMouseLeave="{{entrada.leave}}"></div>
+      <sc-for list="{{nodos}}" as="n" hint-placeholder-count="36">
+        <button type="button" class="{{n.cls}}" style="left: {{n.left}}; top: {{n.top}}; --nn: {{n.nn}}; --i: {{n.i}}; --arr: {{n.arr}}" aria-pressed="{{n.pressed}}" aria-disabled="{{n.disabled}}" aria-label="{{n.aria}}" onClick="{{n.toggle}}" onMouseEnter="{{n.enter}}" onMouseLeave="{{n.leave}}" onFocus="{{n.enter}}" onBlur="{{n.leave}}">
+          <span class="ro-node-dot">{{n.num}}</span>
+        </button>
+      </sc-for>
+
+      <!-- Estado Calculando: barrido de luz + aviso -->
+      <sc-if value="{{calc}}" hint-placeholder-val="{{ false }}">
+        <div class="ro-sweep" aria-hidden="true"></div>
+        <div class="ro-calc-pill" aria-hidden="true"><span class="ro-calc-dot"></span>Calculando ruta óptima…</div>
+      </sc-if>
+
+      <!-- Tarjeta flotante -->
+      <sc-if value="{{tipOn}}" hint-placeholder-val="{{ false }}">
+        <div class="{{tip.cls}}" style="left: {{tip.left}}; top: {{tip.top}}" role="tooltip">
+          <p class="ro-tip-t">{{tip.titulo}}</p>
+          <p class="ro-tip-s">{{tip.sub}}</p>
+          <sc-if value="{{tip.hayFilas}}" hint-placeholder-val="{{ true }}">
+            <dl class="ro-tip-rows">
+              <sc-for list="{{tip.filas}}" as="f" hint-placeholder-count="2">
+                <dt>{{f.k}}</dt>
+                <dd>{{f.v}}</dd>
+              </sc-for>
+            </dl>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"park":{"editor":null},"fecha":{"editor":null},"seleccion":{"editor":null},"modo":{"editor":null},"resultado":{"editor":null},"hoverId":{"editor":null},"debug":{"editor":null},"acciones":{"editor":null},"$preview":{"width":940,"height":820}}'>
+/* MapaParque (panel 2.2). Capas: ilustración · aristas · RutaOverlay · nodos · tarjeta.
+   Presentacional: selección/estado vienen del Planificador. Sin props carga park.json (demo). */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    this.setState({ hover: null, osmOn: false });
+    if (this.props.park === undefined) {
+      RutaApi.getPark().then(function (park) { self.setState({ demoPark: park, demoSel: [] }); });
+    }
+  }
+  ctx() {
+    var p = this.props, s = this.state || {}, self = this;
+    if (p.park !== undefined) {
+      return { park: p.park, fecha: p.fecha, seleccion: p.seleccion || [], modo: p.modo || 'seleccion', resultado: p.resultado || null, hoverId: p.hoverId || null, debug: !!p.debug, acciones: p.acciones || {} };
+    }
+    if (!this._demo) this._demo = { toggle: function (id) { self.setState({ demoSel: RutaLogic.toggleSeleccion((self.state || {}).demoSel || [], id) }); } };
+    var park = s.demoPark || null;
+    return { park: park, fecha: park ? park.fechas[0].fecha : '', seleccion: s.demoSel || [], modo: 'seleccion', resultado: null, hoverId: null, debug: RutaLogic.debugActivo(), acciones: this._demo };
+  }
+  setHover(h) { this.setState({ hover: h }); }
+  clearHoverIf(h) {
+    var cur = (this.state || {}).hover;
+    if (cur && cur.t === h.t && cur.id === h.id) this.setState({ hover: null });
+  }
+  nn(park) {
+    if (this._nnPark !== park) { this._nnPark = park; this._nnMap = RutaLogic.distanciasMinimas(park.nodos.filter(function (n) { return !n.es_entrada; })); }
+    return this._nnMap;
+  }
+  renderVals() {
+    var self = this, s = this.state || {}, c = this.ctx(), park = c.park, A = c.acciones;
+    var modo = c.modo, enRes = modo === 'resultado' && !!c.resultado, calc = modo === 'calculando';
+    var vacio = {
+      boxCls: 'ro-mapbox', leyendaSel: true, leyendaRes: false, debug: c.debug, osmOn: false, osmPressed: 'false',
+      toggleOsm: function () {}, clearHover: function () {}, aristas: [], aristasHit: [], enRes: false, calc: false,
+      park: park, resultado: null, tramoActivo: 0, onTramo: function () {}, nodos: [],
+      entrada: { left: '-100%', top: '-100%', enter: null, leave: null }, entCls: 'ro-node-ent', tipOn: false,
+      tip: { cls: 'ro-tip', left: '0%', top: '0%', titulo: '', sub: '', filas: [], hayFilas: false }
+    };
+    if (!park) return vacio;
+
+    var W = RutaLogic.MAPA_W, H = RutaLogic.MAPA_H, sel = c.seleccion, res = c.resultado;
+    var idx = RutaLogic.indice(park), nnMap = this.nn(park), hover = s.hover || null;
+    var paradas = enRes ? RutaLogic.paradas(res) : {};
+    var descIds = enRes ? RutaLogic.descartadasIds(res) : {};
+    var geo = enRes ? RutaLogic.geometriaTramos(park, res) : [];
+    var llegada = {}; geo.forEach(function (g) { llegada[g.hacia] = g.llegaDelay; });
+    var ultimoId = enRes && res.itinerario.length ? res.itinerario[res.itinerario.length - 1].id : null;
+    var hotNode = hover && hover.t === 'n' ? hover.id : c.hoverId;
+
+    /* --- aristas --- */
+    var aristas = park.aristas.map(function (a, i) {
+      var p = idx[a.a], q = idx[a.b], key = { t: 'e', id: i };
+      var hot = !enRes && !calc && ((hover && hover.t === 'e' && hover.id === i) || (hotNode && (a.a === hotNode || a.b === hotNode)));
+      return {
+        x1: (p.x * W).toFixed(2), y1: (p.y * H).toFixed(2), x2: (q.x * W).toFixed(2), y2: (q.y * H).toFixed(2),
+        cls: hot ? 'ro-edge is-hot' : 'ro-edge',
+        enter: function () { self.setHover(key); }, leave: function () { self.clearHoverIf(key); }
+      };
+    });
+
+    /* --- nodos --- */
+    var nodos = park.nodos.filter(function (nd) { return !nd.es_entrada; }).map(function (nd) {
+      var i = sel.indexOf(nd.id), on = i >= 0, est = RutaLogic.esEstacion(nd), key = { t: 'n', id: nd.id };
+      var p = paradas[nd.id], esRuta = !!p, esDesc = enRes && !!descIds[nd.id] && on;
+      var cls = 'ro-node' + (est ? ' is-est' : ''), num = '', aria;
+      var esp = RutaLogic.espera(nd, c.fecha);
+      if (enRes) {
+        if (esRuta) { cls += ' is-ruta' + (nd.id === ultimoId ? ' is-ultimo' : ''); num = String(p.orden); }
+        else if (esDesc) cls += ' is-desc';
+        else cls += ' is-dim';
+        aria = esRuta ? 'Parada ' + p.orden + ': ' + nd.nombre + ', llegada ' + p.llegada
+          : nd.nombre + (esDesc ? ', fuera de tiempo' : ', no incluida en la ruta');
+      } else {
+        if (on) { cls += ' is-on'; num = String(i + 1); }
+        aria = nd.nombre + ', ' + nd.zona + (est ? ', estación de tren' : '') + ', ' + (esp === null ? 'sin registro de espera' : 'espera ' + esp + ' min') + (on ? ', orden ' + (i + 1) : '');
+      }
+      if (hotNode === nd.id) cls += ' is-hot';
+      var editable = modo === 'seleccion';
+      return {
+        left: RutaLogic.pct(nd.x), top: RutaLogic.pct(nd.y),
+        nn: (nnMap[nd.id] || 1).toFixed(4), i: on ? i : 0, arr: (llegada[nd.id] || 0) + 's',
+        cls: cls, num: num, aria: aria,
+        pressed: on ? 'true' : 'false', disabled: editable ? 'false' : 'true',
+        toggle: function () { if (editable && A.toggle) A.toggle(nd.id); },
+        enter: function () { self.setHover(key); }, leave: function () { self.clearHoverIf(key); }
+      };
+    });
+    var ent = RutaLogic.entrada(park), entKey = { t: 'n', id: ent ? ent.id : '' };
+    var entrada = ent ? {
+      left: RutaLogic.pct(ent.x), top: RutaLogic.pct(ent.y),
+      enter: function () { self.setHover(entKey); }, leave: function () { self.clearHoverIf(entKey); }
+    } : vacio.entrada;
+
+    /* --- tarjeta flotante --- */
+    var tip = null;
+    if (hover && hover.t === 'n' && idx[hover.id]) {
+      var hn = idx[hover.id], hp = paradas[hn.id];
+      if (hn.es_entrada) {
+        tip = { titulo: hn.nombre, sub: 'Punto de partida · ' + hn.zona, filas: enRes ? [{ k: 'Salida', v: RutaLogic.horaSalida(res, null) }] : [], x: hn.x, y: hn.y };
+      } else if (enRes && hp) {
+        tip = { titulo: hn.nombre, sub: 'Parada ' + hp.orden + ' · ' + hn.zona, cls: 'is-ruta', x: hn.x, y: hn.y, filas: [
+          { k: 'Llegada', v: hp.llegada }, { k: 'Caminata', v: hp.caminata_min + ' min' }, { k: 'Espera', v: hp.espera_min + ' min' },
+          { k: 'Duración', v: hp.duracion_min + ' min' }, { k: 'Acumulado', v: hp.acumulado_min + ' min' }] };
+      } else if (enRes && descIds[hn.id] && sel.indexOf(hn.id) >= 0) {
+        tip = { titulo: hn.nombre, sub: hn.zona, cls: 'is-desc', x: hn.x, y: hn.y, filas: [{ k: 'Estado', v: 'Fuera de tiempo' }] };
+      } else {
+        var he = RutaLogic.espera(hn, c.fecha), hi = sel.indexOf(hn.id);
+        var filas = [{ k: 'Espera del día', v: he === null ? 'Sin registro de espera' : he + ' min' }, { k: 'Duración', v: RutaLogic.DURACION_MIN + ' min' }];
+        if (hi >= 0 && !enRes) filas.push({ k: 'Orden de selección', v: String(hi + 1) });
+        tip = { titulo: hn.nombre, sub: hn.zona + (RutaLogic.esEstacion(hn) ? ' · Estación de tren' : ''), filas: filas, x: hn.x, y: hn.y };
+      }
+    } else if (hover && hover.t === 'e' && park.aristas[hover.id] && !enRes) {
+      var ar = park.aristas[hover.id], pa = idx[ar.a], pb = idx[ar.b];
+      tip = { titulo: 'Caminata: ' + ar.minutos + ' min', sub: pa.nombre + ' ↔ ' + pb.nombre, filas: [], x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+    } else if (hover && hover.t === 'tramo' && geo[hover.id - 1]) {
+      var g = geo[hover.id - 1];
+      tip = { titulo: 'Tramo ' + g.k + ' · caminata ' + g.minutos + ' min', sub: g.nombreDesde + ' → ' + g.nombreHacia, cls: 'is-ruta', filas: [], x: g.mx, y: g.my };
+    }
+    if (tip) {
+      tip.cls = RutaLogic.tipCls(tip.x, tip.y) + (tip.cls ? ' ' + tip.cls : '');
+      tip.left = RutaLogic.pct(tip.x); tip.top = RutaLogic.pct(tip.y); tip.hayFilas = tip.filas.length > 0;
+    }
+
+    return Object.assign(vacio, {
+      boxCls: 'ro-mapbox' + (calc ? ' is-calc' : '') + (enRes ? ' is-res' : ''),
+      leyendaSel: !enRes, leyendaRes: enRes,
+      osmOn: c.debug && !!s.osmOn, osmPressed: c.debug && s.osmOn ? 'true' : 'false',
+      toggleOsm: function () { self.setState({ osmOn: !(self.state || {}).osmOn }); },
+      clearHover: function () { if ((self.state || {}).hover) self.setState({ hover: null }); },
+      aristas: aristas, aristasHit: modo === 'seleccion' ? aristas : [],
+      enRes: enRes, calc: calc, resultado: res,
+      tramoActivo: hover && hover.t === 'tramo' ? hover.id : 0,
+      onTramo: function (k) { if (k) self.setHover({ t: 'tramo', id: k }); else self.clearHoverIf({ t: 'tramo', id: (self.state || {}).hover && self.state.hover.id }); },
+      nodos: nodos, entrada: entrada, entCls: 'ro-node-ent' + (enRes ? ' is-ruta' : ''),
+      tipOn: !!tip, tip: tip || vacio.tip
+    });
+  }
+}
+</script>
+</body>
+</html>

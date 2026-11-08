@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta Óptima — Landing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Página: Hero (1) · Planificador (2) · Footer. Equivale a App.tsx. -->
+<main style="font-family: var(--font-body); color: var(--cream); background: var(--bg)">
+  <dc-import name="Hero" hint-size="100%,100vh"></dc-import>
+  <dc-import name="Planificador" hint-size="100%,100vh"></dc-import>
+  <dc-import name="Footer" hint-size="100%,90px"></dc-import>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

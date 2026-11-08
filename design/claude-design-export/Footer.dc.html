@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pie de página — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<footer class="ro-footer" style="font-family: var(--font-body); color: var(--cream)">
+  <div class="ro-footer-in">
+    <svg class="ro-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 37C17 45 23 33 29 35S43 27 39 13" stroke-opacity=".35" stroke-dasharray="2.2 3.6"></path>
+      <circle cx="9" cy="37" r="4.2" fill="currentColor" stroke="none"></circle>
+      <path d="M12.4 33.6 32.6 13.4"></path>
+      <path d="M25.2 12.6h7.9v7.9"></path>
+      <circle cx="39" cy="9" r="3.4"></circle>
+    </svg>
+    <p>Proyecto académico UDP · Sin afiliación con The Walt Disney Company · Datos: <a href="https://themeparks.wiki" target="_blank" rel="noopener">themeparks.wiki</a> · Mapa derivado de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</p>
+  </div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

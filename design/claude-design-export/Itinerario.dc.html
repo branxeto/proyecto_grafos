@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Itinerario — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Itinerario (§4.5, bajo el mapa): aviso de descartadas · resumen · tabla responsiva -->
+<section id="ro-resultado" class="ro-panel ro-itin" aria-labelledby="ro-itin-title" style="font-family: var(--font-body); color: var(--cream)">
+  <div class="ro-panel-head">
+    <h3 id="ro-itin-title" class="ro-panel-title">Itinerario</h3>
+    <span class="ro-itin-ms">{{calculo}}</span>
+  </div>
+  <div class="ro-itin-body">
+    <sc-if value="{{parcial}}" hint-placeholder-val="{{ false }}">
+      <div class="ro-alert" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3.5 22 20.5H2L12 3.5Z"></path>
+          <path d="M12 10v4.5"></path>
+          <path d="M12 17.6v.1"></path>
+        </svg>
+        <span>{{aviso}}</span>
+      </div>
+    </sc-if>
+    <p class="ro-sum">{{resumen}}</p>
+    <sc-if value="{{stale}}" hint-placeholder-val="{{ false }}">
+      <p class="ro-note is-warn">La selección cambió desde este cálculo. Recalcula para actualizar el itinerario.</p>
+    </sc-if>
+    <sc-if value="{{mock}}" hint-placeholder-val="{{ false }}">
+      <p class="ro-note">Prototipo: esta es la respuesta de ejemplo del mock y no corresponde exactamente a tu selección. Con la API real, la ruta usa tus atracciones.</p>
+    </sc-if>
+    <div class="ro-table-wrap">
+      <table class="ro-table">
+        <caption class="ro-sr">Itinerario en orden de visita</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="ro-sr">Orden</span>#</th>
+            <th scope="col">Atracción</th>
+            <th scope="col">Llegada</th>
+            <th scope="col">Caminata</th>
+            <th scope="col">Espera</th>
+            <th scope="col">Duración</th>
+            <th scope="col">Acumulado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="is-salida">
+            <td><span class="ro-num ro-num--ent" aria-hidden="true"></span><span class="ro-sr">Salida</span></td>
+            <td>Salida · {{entradaNombre}}</td>
+            <td class="ro-td-llegada" data-label="Hora">{{salida}}</td>
+            <td data-label="Caminata">—</td>
+            <td data-label="Espera">—</td>
+            <td data-label="Duración">—</td>
+            <td data-label="Acumulado">0 min</td>
+          </tr>
+          <sc-for list="{{filas}}" as="r" hint-placeholder-count="8">
+            <tr>
+              <td><span class="ro-num">{{r.orden}}</span></td>
+              <td>{{r.nombre}}</td>
+              <td class="ro-td-llegada" data-label="Llegada">{{r.llegada}}</td>
+              <td data-label="Caminata">{{r.caminata}}</td>
+              <td data-label="Espera">{{r.espera}}</td>
+              <td data-label="Duración">{{r.duracion}}</td>
+              <td data-label="Acumulado">{{r.acumulado}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"park":{"editor":null},"resultado":{"editor":null},"solicitud":{"editor":null},"seleccion":{"editor":null},"$preview":{"width":900,"height":640}}'>
+/* Itinerario: resumen + tabla. Sin props (artboard suelto) muestra el escenario "parcial". */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    if (this.props.resultado === undefined) {
+      Promise.all([RutaApi.getPark(), RutaApi.postRoute({}, 'parcial')]).then(function (r) {
+        self.setState({ demoPark: r[0], demoRes: r[1] });
+      });
+    }
+  }
+  renderVals() {
+    var p = this.props, s = this.state || {};
+    var demo = p.resultado === undefined;
+    var park = demo ? s.demoPark : p.park, res = demo ? s.demoRes : p.resultado;
+    var sol = demo ? (res && res._request) : p.solicitud;
+    var sel = demo ? (sol ? sol.seleccion : []) : (p.seleccion || []);
+    if (!park || !res || !res.itinerario) {
+      return { calculo: '', parcial: false, aviso: '', resumen: '', stale: false, mock: false, entradaNombre: '', salida: '', filas: [] };
+    }
+    var ent = RutaLogic.entrada(park);
+    var descVigentes = res.descartadas.filter(function (d) { return sel.indexOf(d.id) >= 0; });
+    var mock = !!(res._request && sol && !(res._request.fecha === sol.fecha && res._request.hora_inicio === sol.hora_inicio && RutaLogic.mismoConjunto(res._request.seleccion, sol.seleccion)));
+    return {
+      calculo: 'Calculado en ' + res.calculo_ms + ' ms',
+      parcial: res.estado === 'parcial' && res.descartadas.length > 0,
+      aviso: RutaLogic.avisoDescartadas(res.descartadas),
+      resumen: RutaLogic.resumen(res),
+      stale: !demo && !!sol && !RutaLogic.mismaSeleccion(sel, sol.seleccion),
+      mock: mock,
+      entradaNombre: ent ? ent.nombre : 'Entrada',
+      salida: RutaLogic.horaSalida(res, sol),
+      filas: res.itinerario.map(function (it) {
+        return {
+          orden: it.orden, nombre: it.nombre, llegada: it.llegada,
+          caminata: it.caminata_min + ' min', espera: it.espera_min + ' min',
+          duracion: it.duracion_min + ' min', acumulado: it.acumulado_min + ' min'
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

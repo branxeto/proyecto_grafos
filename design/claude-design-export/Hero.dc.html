@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hero — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- Hero (§3): video en loop + overlay de atardecer + loader -->
+<div style="font-family: var(--font-body); color: var(--cream)">
+  <div class="{{loaderClass}}" role="status" aria-live="polite" aria-label="Cargando">
+    <div class="ro-dot"></div>
+  </div>
+
+  <section class="ro-hero" aria-label="Presentación">
+    <div class="ro-poster" aria-hidden="true"></div>
+    <video class="ro-video" ref="{{videoRef}}" poster="assets/hero_poster.jpg" preload="auto" aria-hidden="true" tabindex="-1">
+      <source src="assets/hero_loop_blur.webm" type="video/webm">
+      <source src="assets/hero_loop_blur.mp4" type="video/mp4">
+    </video>
+    <div class="ro-overlay" aria-hidden="true"></div>
+
+    <div class="{{uiClass}}">
+      <header class="ro-header">
+        <a class="ro-logo-link" href="#" aria-label="Ruta Óptima — inicio">
+          <svg class="ro-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 48" role="img" aria-label="Ruta Óptima">
+            <g fill="none" stroke="#f5efe2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 37C17 45 23 33 29 35S43 27 39 13" stroke-opacity=".35" stroke-dasharray="2.2 3.6"></path>
+              <circle cx="9" cy="37" r="4.2" fill="#5cc6bd" stroke="none"></circle>
+              <path d="M12.4 33.6 32.6 13.4" stroke="#5cc6bd"></path>
+              <path d="M25.2 12.6h7.9v7.9" stroke="#5cc6bd"></path>
+              <circle cx="39" cy="9" r="3.4"></circle>
+            </g>
+            <text x="58" y="34" font-family="Antonio, 'Arial Narrow', sans-serif" font-size="28" letter-spacing="1.2" fill="#f5efe2">RUTA ÓPTIMA</text>
+          </svg>
+        </a>
+        <a class="ro-pill" href="#planificador">Calcula tu ruta</a>
+      </header>
+
+      <div class="ro-center">
+        <h1 class="ro-h1">Más parque, menos fila.</h1>
+        <p class="ro-sub">Disneyland Park · Marne-la-Vallée, Francia</p>
+        <p class="ro-desc">36 atracciones · 5 zonas · un algoritmo que ordena tu visita</p>
+        <a class="ro-circle" href="#planificador" aria-label="Ir al planificador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v16"></path>
+            <path d="M5.5 13.5 12 20l6.5-6.5"></path>
+          </svg>
+        </a>
+      </div>
+
+      <a class="ro-corner" href="#planificador">
+        <span>Calcula tu ruta óptima</span>
+        <span class="ro-corner-div" aria-hidden="true"></span>
+        <span class="ro-corner-muted">Desliza ↓</span>
+      </a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+/* Hero: el loader se oculta con el evento canplay del video o a los 2,5 s. */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    this._timer = setTimeout(function () { self.markReady(); }, 2500);
+  }
+  componentWillUnmount() { clearTimeout(this._timer); }
+  markReady() {
+    if (!(this.state && this.state.ready)) this.setState({ ready: true });
+  }
+  getVideoRef() {
+    if (!this._videoRef) {
+      var self = this;
+      this._videoRef = function (el) {
+        if (!el || el === self._video) return;
+        self._video = el;
+        el.muted = true; el.defaultMuted = true; el.loop = true; el.playsInline = true;
+        el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.setAttribute('loop', '');
+        if (RutaLogic.prefiereMenosMovimiento()) { el.pause(); self.markReady(); return; }
+        el.addEventListener('canplay', function () { self.markReady(); }, { once: true });
+        if (el.readyState >= 3) self.markReady();
+        var p = el.play();
+        if (p && p.catch) p.catch(function () {});
+      };
+    }
+    return this._videoRef;
+  }
+  renderVals() {
+    var ready = !!(this.state && this.state.ready);
+    return {
+      loaderClass: ready ? 'ro-loader is-done' : 'ro-loader',
+      uiClass: ready ? 'ro-ui is-on' : 'ro-ui',
+      videoRef: this.getVideoRef()
+    };
+  }
+}
+</script>
+</body>
+</html>

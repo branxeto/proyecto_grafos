@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta (flechas) — Ruta Óptima</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/components.css">
+<script src="lib/logic.js"></script>
+<script src="lib/api.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&amp;family=Manrope:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<!-- RutaOverlay (§4.5): flechas rectas entre nodos consecutivos según `tramos`.
+     Estilo de ruta-flecha-referencia.svg: recta 2,2 · gradiente direccional 35%→100% · halo ·
+     chevrón abierto separado del nodo · trazo secuencial 0,9 s por tramo · pulso de luz en loop. -->
+<div class="{{rootCls}}" style="font-family: var(--font-body); color: var(--cream)">
+  <sc-if value="{{solo}}" hint-placeholder-val="{{ false }}">
+    <img src="assets/mapa-parque.svg" alt="" aria-hidden="true">
+  </sc-if>
+  <svg class="ro-route" viewBox="0 0 737 757" aria-hidden="true">
+    <defs>
+      <filter id="ro-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter>
+      <filter id="ro-glow-s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>
+      <radialGradient id="ro-pulso-g">
+        <stop offset="0" stop-color="#e9fffc"></stop>
+        <stop offset=".4" stop-color="#5cc6bd"></stop>
+        <stop offset="1" stop-color="#5cc6bd" stop-opacity="0"></stop>
+      </radialGradient>
+      <sc-for list="{{tramos}}" as="t" hint-placeholder-count="8">
+        <linearGradient id="{{t.gid}}" gradientUnits="userSpaceOnUse" x1="{{t.x1}}" y1="{{t.y1}}" x2="{{t.x2}}" y2="{{t.y2}}">
+          <stop offset="0" stop-color="#5cc6bd" stop-opacity=".35"></stop>
+          <stop offset="1" stop-color="#5cc6bd" stop-opacity="1"></stop>
+        </linearGradient>
+      </sc-for>
+    </defs>
+    <sc-for list="{{tramos}}" as="t" hint-placeholder-count="8">
+      <g class="{{t.cls}}" style="--len: {{t.len}}; --d: {{t.d}}; --dc: {{t.dc}}">
+        <line class="ro-arrow-halo" x1="{{t.x1}}" y1="{{t.y1}}" x2="{{t.x2}}" y2="{{t.y2}}" filter="url(#ro-glow)"></line>
+        <line class="ro-arrow-line" x1="{{t.x1}}" y1="{{t.y1}}" x2="{{t.x2}}" y2="{{t.y2}}" stroke="{{t.stroke}}"></line>
+        <g class="ro-chev" transform="{{t.chevT}}">
+          <path class="ro-chev-glow" d="{{t.chevD}}" filter="url(#ro-glow-s)"></path>
+          <path class="ro-chev-core" d="{{t.chevD}}"></path>
+        </g>
+        <line class="ro-arrow-hit" x1="{{t.x1}}" y1="{{t.y1}}" x2="{{t.x2}}" y2="{{t.y2}}" onMouseEnter="{{t.enter}}" onMouseLeave="{{t.leave}}"></line>
+      </g>
+    </sc-for>
+    <circle class="ro-pulse" r="7" cx="0" cy="0" fill="url(#ro-pulso-g)" ref="{{pulsoRef}}"></circle>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"park":{"editor":null},"resultado":{"editor":null},"tramoActivo":{"editor":null},"alHoverTramo":{"editor":null},"$preview":{"width":737,"height":757}}'>
+/* RutaOverlay: SVG del mismo viewBox que el mapa. El trazo y los chevrones usan CSS
+   (animation-delay por tramo); el pulso recorre la ruta con Web Animations API. */
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    this.animarPulso();
+    if (this.props.park === undefined) {
+      Promise.all([RutaApi.getPark(), RutaApi.postRoute({}, 'ok')]).then(function (r) {
+        self.setState({ demoPark: r[0], demoRes: r[1] });
+      });
+    }
+  }
+  componentWillUnmount() { if (this._anims) this._anims.forEach(function (a) { a.cancel(); }); }
+  datos() {
+    var s = this.state || {};
+    if (this.props.park !== undefined) return { park: this.props.park, resultado: this.props.resultado, solo: false };
+    return { park: s.demoPark || null, resultado: s.demoRes || null, solo: true };
+  }
+  /* Pulso de luz: un punto que viaja por la ruta (entrada → 1 → … → n) en loop,
+     después de que terminan de dibujarse todos los tramos. */
+  componentDidUpdate() { this.animarPulso(); }
+  getPulsoRef() {
+    if (!this._pulsoRef) {
+      var self = this;
+      this._pulsoRef = function (el) { self._pulsoEl = el; if (el) self.animarPulso(); };
+    }
+    return this._pulsoRef;
+  }
+  animarPulso() {
+    var el = this._pulsoEl;
+    if (!el) return;
+    var d = this.datos(), geo = d.park && d.resultado ? RutaLogic.geometriaTramos(d.park, d.resultado) : [];
+    var firma = geo.map(function (g) { return g.desde + '>' + g.hacia; }).join('|');
+    if (el === this._animEl && firma === this._firma) return;
+    this._animEl = el; this._firma = firma;
+    if (this._anims) this._anims.forEach(function (a) { a.cancel(); });
+    this._anims = [];
+    if (!geo.length || !el.animate || RutaLogic.prefiereMenosMovimiento()) return;
+    var A = RutaLogic.ANIM, n = geo.length;
+    var pts = [[geo[0].ax, geo[0].ay]].concat(geo.map(function (g) { return [g.bx, g.by]; }));
+    var frames = pts.map(function (p, i) {
+      return { offset: i / n, transform: 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)', easing: 'cubic-bezier(.4,0,.6,1)' };
+    });
+    var dur = Math.max(n * A.pulsoPorTramo, 2.4) * 1000;
+    var delay = (A.inicio + n * A.tramo + 0.25) * 1000;
+    this._anims.push(el.animate(frames, { duration: dur, delay: delay, iterations: Infinity }));
+    this._anims.push(el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.94 }, { opacity: 0 }],
+      { duration: dur, delay: delay, iterations: Infinity }));
+  }
+  renderVals() {
+    var self = this, d = this.datos(), activo = this.props.tramoActivo || 0, cb = this.props.alHoverTramo;
+    var geo = d.park && d.resultado ? RutaLogic.geometriaTramos(d.park, d.resultado) : [];
+    var tramos = geo.map(function (g) {
+      var c = g.chev;
+      return {
+        gid: 'ro-trazo-' + g.k,
+        stroke: 'url(#ro-trazo-' + g.k + ')',
+        x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, len: g.len,
+        d: g.delay + 's', dc: g.chevDelay + 's',
+        chevT: 'translate(' + g.x2 + ' ' + g.y2 + ') rotate(' + g.ang + ')',
+        chevD: 'M' + (-c) + ' ' + (-c * 0.6).toFixed(2) + ' L0 0 L' + (-c) + ' ' + (c * 0.6).toFixed(2),
+        cls: 'ro-tramo' + (activo === g.k ? ' is-hot' : ''),
+        enter: function () { if (cb) cb(g.k); },
+        leave: function () { if (cb) cb(0); }
+      };
+    });
+    return {
+      rootCls: d.solo ? 'ro-route-solo' : '',
+      solo: d.solo,
+      tramos: tramos,
+      pulsoRef: this.getPulsoRef()
+    };
+  }
+}
+</script>
+</body>
+</html>
