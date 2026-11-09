@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 48" role="img" aria-label="Ruta Óptima">
+  <g fill="none" stroke="#f5efe2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 37C17 45 23 33 29 35S43 27 39 13" stroke-opacity=".35" stroke-dasharray="2.2 3.6"/>
+    <circle cx="9" cy="37" r="4.2" fill="#5cc6bd" stroke="none"/>
+    <path d="M12.4 33.6 32.6 13.4" stroke="#5cc6bd"/>
+    <path d="M25.2 12.6h7.9v7.9" stroke="#5cc6bd"/>
+    <circle cx="39" cy="9" r="3.4"/>
+  </g>
+  <text x="58" y="34" font-family="Antonio, 'Arial Narrow', sans-serif" font-size="28" letter-spacing="1.2" fill="#f5efe2">RUTA ÓPTIMA</text>
+</svg>

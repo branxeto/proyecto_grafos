@@ -1,0 +1,20 @@
+/* =====================================================================
+   styles/ajustes.css — ÚNICO añadido a los estilos del diseño.
+   tokens.css y components.css se portaron sin cambios de reglas (solo la
+   ruta del url() del póster), así que lo que el contrato nuevo necesita
+   va aquí, separado y documentado.
+
+   Motivo: la tabla del itinerario pasó de 7 a 8 columnas (se separó
+   "Llegada" de "Subida", que antes venían confundidas en un solo campo).
+   En anchos estrechos components.css presenta cada fila como tarjeta con
+   `grid-template-columns: 28px repeat(5, …)`, dimensionado para 5 celdas
+   de datos; ahora son 6.
+   ===================================================================== */
+@container (max-width: 560px) {
+  .ro-table tr {
+    grid-template-columns: 28px repeat(3, minmax(0, 1fr));
+  }
+  .ro-table td:first-child {
+    grid-row: span 3;
+  }
+}

@@ -1,0 +1,409 @@
+/* Panel 2.2: ilustración · red de aristas · RutaOverlay · nodos · tarjeta flotante,
+   más los estados Calculando y Resultado. Presentacional. */
+import { useMemo, useState } from 'react';
+
+import * as L from '../lib/logic';
+import type { Acciones, Modo, Park, RouteResponse } from '../types';
+import RutaOverlay from './RutaOverlay';
+
+interface Props {
+  park: Park;
+  fecha: string;
+  seleccion: string[];
+  modo: Modo;
+  resultado: RouteResponse | null;
+  hoverId: string | null;
+  debug: boolean;
+  acciones: Acciones;
+}
+
+type Hover = { t: 'n' | 'e' | 'tramo'; id: string | number } | null;
+
+interface Fila {
+  k: string;
+  v: string;
+}
+
+export default function MapaParque({
+  park,
+  fecha,
+  seleccion,
+  modo,
+  resultado,
+  hoverId,
+  debug,
+  acciones,
+}: Props) {
+  const [hover, setHover] = useState<Hover>(null);
+  const [osmOn, setOsmOn] = useState(false);
+
+  const enRes = modo === 'resultado' && !!resultado;
+  const calc = modo === 'calculando';
+  const editable = modo === 'seleccion';
+
+  const idx = useMemo(() => L.indice(park), [park]);
+  const nnMap = useMemo(
+    () => L.distanciasMinimas(park.nodos.filter((n) => !n.es_entrada)),
+    [park],
+  );
+
+  const paradas = enRes ? L.paradas(resultado) : {};
+  const descIds = enRes ? L.descartadasIds(resultado) : {};
+  const geo = useMemo(
+    () => (enRes ? L.geometriaTramos(park, resultado) : []),
+    [enRes, park, resultado],
+  );
+  const llegada: Record<string, number> = {};
+  geo.forEach((g) => { llegada[g.hacia] = g.llegaDelay; });
+  const ultimoId =
+    enRes && resultado!.itinerario.length
+      ? resultado!.itinerario[resultado!.itinerario.length - 1].id
+      : null;
+  const hotNode = hover && hover.t === 'n' ? String(hover.id) : hoverId;
+
+  const limpiarSi = (h: NonNullable<Hover>) => {
+    setHover((cur) => (cur && cur.t === h.t && cur.id === h.id ? null : cur));
+  };
+
+  /* --- tarjeta flotante --- */
+  let tip:
+    | { titulo: string; sub: string; filas: Fila[]; x: number; y: number; cls?: string }
+    | null = null;
+  if (hover && hover.t === 'n' && idx[String(hover.id)]) {
+    const hn = idx[String(hover.id)];
+    const hp = paradas[hn.id];
+    if (hn.es_entrada) {
+      tip = {
+        titulo: hn.nombre,
+        sub: `Punto de partida · ${hn.zona}`,
+        filas: enRes ? [{ k: 'Salida', v: L.horaSalida(resultado, null) }] : [],
+        x: hn.x,
+        y: hn.y,
+      };
+    } else if (enRes && hp) {
+      tip = {
+        titulo: hn.nombre,
+        sub: `Parada ${hp.orden} · ${hn.zona}`,
+        cls: 'is-ruta',
+        x: hn.x,
+        y: hn.y,
+        filas: [
+          { k: 'Llegada', v: hp.llegada },
+          { k: 'Subida', v: hp.inicio_juego },
+          { k: 'Caminata', v: `${hp.caminata_min} min` },
+          {
+            k: 'Espera',
+            v: hp.sin_dato_espera ? 'Sin registro de espera' : `${hp.espera_min} min`,
+          },
+          { k: 'Duración', v: `${hp.duracion_min} min` },
+          { k: 'Acumulado', v: `${hp.acumulado_min} min` },
+        ],
+      };
+    } else if (enRes && descIds[hn.id] && seleccion.indexOf(hn.id) >= 0) {
+      tip = {
+        titulo: hn.nombre,
+        sub: hn.zona,
+        cls: 'is-desc',
+        x: hn.x,
+        y: hn.y,
+        filas: [{ k: 'Estado', v: 'Fuera de tiempo' }],
+      };
+    } else {
+      const he = L.espera(hn, fecha);
+      const hi = seleccion.indexOf(hn.id);
+      const filas: Fila[] = [
+        { k: 'Espera del día', v: he === null ? 'Sin registro de espera' : `${he} min` },
+        { k: 'Duración', v: `${L.DURACION_MIN} min` },
+      ];
+      if (hi >= 0 && !enRes) filas.push({ k: 'Orden de selección', v: String(hi + 1) });
+      tip = {
+        titulo: hn.nombre,
+        sub: hn.zona + (L.esEstacion(hn) ? ' · Estación de tren' : ''),
+        filas,
+        x: hn.x,
+        y: hn.y,
+      };
+    }
+  } else if (hover && hover.t === 'e' && park.aristas[Number(hover.id)] && !enRes) {
+    const ar = park.aristas[Number(hover.id)];
+    const pa = idx[ar.a];
+    const pb = idx[ar.b];
+    tip = {
+      titulo: `Caminata: ${ar.minutos} min`,
+      sub: `${pa.nombre} ↔ ${pb.nombre}`,
+      filas: [],
+      x: (pa.x + pb.x) / 2,
+      y: (pa.y + pb.y) / 2,
+    };
+  } else if (hover && hover.t === 'tramo' && geo[Number(hover.id) - 1]) {
+    const g = geo[Number(hover.id) - 1];
+    tip = {
+      titulo: `Tramo ${g.k} · caminata ${g.minutos} min`,
+      sub: `${g.nombreDesde} → ${g.nombreHacia}`,
+      cls: 'is-ruta',
+      filas: [],
+      x: g.mx,
+      y: g.my,
+    };
+  }
+
+  const ent = L.entrada(park);
+  const aristas = park.aristas.map((a, i) => {
+    const g = L.geometriaArista(idx, a);
+    const hot =
+      !enRes &&
+      !calc &&
+      ((hover && hover.t === 'e' && hover.id === i) ||
+        (!!hotNode && (a.a === hotNode || a.b === hotNode)));
+    return { ...g, i, cls: hot ? 'ro-edge is-hot' : 'ro-edge' };
+  });
+
+  return (
+    <section
+      id="ro-mapa"
+      className="ro-panel ro-map-panel"
+      aria-labelledby="ro-map-title"
+      style={{ fontFamily: 'var(--font-body)', color: 'var(--cream)', scrollMarginTop: 12 }}
+    >
+      <div className="ro-panel-head">
+        <h3 id="ro-map-title" className="ro-panel-title">
+          Mapa del parque
+        </h3>
+        <div className="ro-map-tools">
+          <div className="ro-legend" aria-hidden="true">
+            {!enRes ? (
+              <>
+                <span className="ro-legend-i">
+                  <span className="ro-lg" />
+                  Atracción
+                </span>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--est" />
+                  Estación
+                </span>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--ent" />
+                  Entrada
+                </span>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--sel" />
+                  Seleccionada
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--ent" />
+                  Entrada
+                </span>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--ruta" />
+                  Ruta
+                </span>
+                <span className="ro-legend-i">
+                  <span className="ro-lg ro-lg--desc" />
+                  Fuera de tiempo
+                </span>
+              </>
+            )}
+          </div>
+          {debug && (
+            <button
+              type="button"
+              className="ro-dbg"
+              aria-pressed={osmOn}
+              onClick={() => setOsmOn((o) => !o)}
+            >
+              Superponer OSM 40%
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="ro-stage">
+        <div
+          className={`ro-mapbox${calc ? ' is-calc' : ''}${enRes ? ' is-res' : ''}`}
+          onMouseLeave={() => setHover(null)}
+        >
+          {/* Capa 1: ilustración (viewBox 0 0 737 757) */}
+          <img
+            className="ro-map-layer ro-map-ill"
+            src="/assets/mapa-parque.svg"
+            alt=""
+            aria-hidden="true"
+            width={737}
+            height={757}
+          />
+          {debug && osmOn && (
+            <img
+              className="ro-map-layer ro-map-osm"
+              src="/assets/osm_base_alineada.png"
+              alt=""
+              aria-hidden="true"
+              width={737}
+              height={757}
+            />
+          )}
+          <div aria-hidden="true">
+            <span className="ro-zl" style={{ left: '54%', top: '29.5%' }}>
+              Fantasyland
+            </span>
+            <span className="ro-zl" style={{ left: '86%', top: '44%' }}>
+              Discoveryland
+            </span>
+            <span className="ro-zl" style={{ left: '22%', top: '63.5%' }}>
+              Adventureland
+            </span>
+            <span className="ro-zl" style={{ left: '25%', top: '74.5%' }}>
+              Frontierland
+            </span>
+            <span
+              className="ro-zl"
+              style={{ left: '72.5%', top: '55%', transform: 'translate(-50%, -50%) rotate(46deg)' }}
+            >
+              Main Street U.S.A.
+            </span>
+          </div>
+
+          {/* Capa 2: red de aristas (39) */}
+          <svg className="ro-map-svg" viewBox="0 0 737 757" aria-hidden="true">
+            {aristas.map((e) => (
+              <line key={`e${e.i}`} className={e.cls} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
+            ))}
+            {editable &&
+              aristas.map((e) => (
+                <line
+                  key={`h${e.i}`}
+                  className="ro-edge-hit"
+                  x1={e.x1}
+                  y1={e.y1}
+                  x2={e.x2}
+                  y2={e.y2}
+                  onMouseEnter={() => setHover({ t: 'e', id: e.i })}
+                  onMouseLeave={() => limpiarSi({ t: 'e', id: e.i })}
+                />
+              ))}
+          </svg>
+
+          {/* Capa 3: ruta (flechas) — solo en estado Resultado */}
+          {enRes && (
+            <RutaOverlay
+              park={park}
+              resultado={resultado}
+              tramoActivo={hover && hover.t === 'tramo' ? Number(hover.id) : 0}
+              alHoverTramo={(k) =>
+                k ? setHover({ t: 'tramo', id: k }) : setHover((cur) => (cur?.t === 'tramo' ? null : cur))
+              }
+            />
+          )}
+
+          {/* Capa 4: nodos (37) */}
+          {ent && (
+            <div
+              className={`ro-node-ent${enRes ? ' is-ruta' : ''}`}
+              style={{ left: L.pct(ent.x), top: L.pct(ent.y) }}
+              onMouseEnter={() => setHover({ t: 'n', id: ent.id })}
+              onMouseLeave={() => limpiarSi({ t: 'n', id: ent.id })}
+            />
+          )}
+          {park.nodos
+            .filter((nd) => !nd.es_entrada)
+            .map((nd) => {
+              const i = seleccion.indexOf(nd.id);
+              const on = i >= 0;
+              const est = L.esEstacion(nd);
+              const p = paradas[nd.id];
+              const esRuta = !!p;
+              const esDesc = enRes && !!descIds[nd.id] && on;
+              const esp = L.espera(nd, fecha);
+              let cls = 'ro-node' + (est ? ' is-est' : '');
+              let num = '';
+              let aria: string;
+              if (enRes) {
+                if (esRuta) {
+                  cls += ' is-ruta' + (nd.id === ultimoId ? ' is-ultimo' : '');
+                  num = String(p.orden);
+                } else if (esDesc) cls += ' is-desc';
+                else cls += ' is-dim';
+                aria = esRuta
+                  ? `Parada ${p.orden}: ${nd.nombre}, llegada ${p.llegada}`
+                  : nd.nombre + (esDesc ? ', fuera de tiempo' : ', no incluida en la ruta');
+              } else {
+                if (on) {
+                  cls += ' is-on';
+                  num = String(i + 1);
+                }
+                aria =
+                  `${nd.nombre}, ${nd.zona}` +
+                  (est ? ', estación de tren' : '') +
+                  ', ' +
+                  (esp === null ? 'sin registro de espera' : `espera ${esp} min`) +
+                  (on ? `, orden ${i + 1}` : '');
+              }
+              if (hotNode === nd.id) cls += ' is-hot';
+              return (
+                <button
+                  key={nd.id}
+                  type="button"
+                  className={cls}
+                  style={
+                    {
+                      left: L.pct(nd.x),
+                      top: L.pct(nd.y),
+                      '--nn': (nnMap[nd.id] || 1).toFixed(4),
+                      '--i': on ? i : 0,
+                      '--arr': `${llegada[nd.id] || 0}s`,
+                    } as React.CSSProperties
+                  }
+                  aria-pressed={on}
+                  aria-disabled={!editable}
+                  aria-label={aria}
+                  onClick={() => {
+                    if (editable) acciones.toggle(nd.id);
+                  }}
+                  onMouseEnter={() => setHover({ t: 'n', id: nd.id })}
+                  onMouseLeave={() => limpiarSi({ t: 'n', id: nd.id })}
+                  onFocus={() => setHover({ t: 'n', id: nd.id })}
+                  onBlur={() => limpiarSi({ t: 'n', id: nd.id })}
+                >
+                  <span className="ro-node-dot">{num}</span>
+                </button>
+              );
+            })}
+
+          {/* Estado Calculando */}
+          {calc && (
+            <>
+              <div className="ro-sweep" aria-hidden="true" />
+              <div className="ro-calc-pill" aria-hidden="true">
+                <span className="ro-calc-dot" />
+                Calculando ruta óptima…
+              </div>
+            </>
+          )}
+
+          {/* Tarjeta flotante */}
+          {tip && (
+            <div
+              className={L.tipCls(tip.x, tip.y) + (tip.cls ? ` ${tip.cls}` : '')}
+              style={{ left: L.pct(tip.x), top: L.pct(tip.y) }}
+              role="tooltip"
+            >
+              <p className="ro-tip-t">{tip.titulo}</p>
+              <p className="ro-tip-s">{tip.sub}</p>
+              {tip.filas.length > 0 && (
+                <dl className="ro-tip-rows">
+                  {tip.filas.map((f) => (
+                    <div key={f.k} style={{ display: 'contents' }}>
+                      <dt>{f.k}</dt>
+                      <dd>{f.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

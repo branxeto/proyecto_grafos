@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Ruta Óptima">
+  <!-- camino real (sinuoso, tenue) vs ruta óptima (recta con flecha): la idea A→B del proyecto -->
+  <path d="M9 37C17 45 23 33 29 35S43 27 39 13" stroke-opacity=".35" stroke-dasharray="2.2 3.6"/>
+  <circle cx="9" cy="37" r="4.2" fill="currentColor" stroke="none"/>
+  <path d="M12.4 33.6 32.6 13.4"/>
+  <path d="M25.2 12.6h7.9v7.9"/>
+  <circle cx="39" cy="9" r="3.4"/>
+</svg>
