@@ -20,7 +20,20 @@
       "Bash(git log *)",
       "Bash(git branch *)",
       "Bash(git add *)",
-      "Bash(git mv *)"
+      "Bash(git mv *)",
+      "Bash(.venv/bin/pytest *)",
+      "Bash(.venv/bin/uvicorn *)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npm create vite*)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(curl -s http://localhost*)",
+      "Bash(curl -sS http://localhost*)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(diff *)",
+      "Bash(cmp *)"
     ],
     "ask": [
       "Bash(./build/scrapper)",
