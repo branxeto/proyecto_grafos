@@ -93,3 +93,14 @@ def cargar_park(cur=None):
         aristas = [{"a": a, "b": b, "minutos": m} for (a, b), m in sorted(vistas.items())]
 
     return {"nodos": nodos, "esperas": esperas, "aristas": aristas}
+
+
+def ids_con_espera(fecha, cur=None):
+    """Ids con fila propia en tiempos_espera para esa fecha.
+
+    Hace falta porque QUERY_ATRACCIONES aplica COALESCE(..., 0) y confunde «0 minutos de
+    fila» con «sin registro»; el frontend necesita distinguirlos (sin_dato_espera).
+    """
+    with cursor(cur) as cur_:
+        cur_.execute("SELECT atraccion_id FROM tiempos_espera WHERE dia = %s", (fecha,))
+        return {fila[0] for fila in cur_.fetchall()}
