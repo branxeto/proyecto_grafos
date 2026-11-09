@@ -1,9 +1,11 @@
 {
   "estado": "parcial",
-  "mensaje": "6 atracción(es) no cupieron en el tiempo disponible (120 min) y fueron descartadas.",
+  "mensaje": "6 atracciones superan el tiempo máximo",
   "t_max_min": 120,
   "tiempo_total_min": 119,
-  "calculo_ms": 8,
+  "calculo_ms": 9,
+  "resoluciones_milp": 1,
+  "gap_min": 0,
   "itinerario": [
     {
       "orden": 1,
@@ -11,43 +13,55 @@
       "nombre": "Horse-Drawn Streetcars",
       "desde_id": "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5",
       "llegada": "19:01",
+      "inicio_juego": "19:01",
+      "salida": "19:04",
       "caminata_min": 1,
       "espera_min": 0,
       "duracion_min": 3,
-      "acumulado_min": 4
+      "acumulado_min": 4,
+      "sin_dato_espera": false
     },
     {
       "orden": 2,
       "id": "14f756d6-d6fa-4200-8b41-db84ba294fa6",
       "nombre": "Phantom Manor",
       "desde_id": "6bb88973-80d0-45cf-bffe-433f1c551362",
-      "llegada": "19:26",
+      "llegada": "19:12",
+      "inicio_juego": "19:26",
+      "salida": "19:29",
       "caminata_min": 8,
       "espera_min": 14,
       "duracion_min": 3,
-      "acumulado_min": 29
+      "acumulado_min": 29,
+      "sin_dato_espera": false
     },
     {
       "orden": 3,
       "id": "852d957c-382e-4afb-bb74-70c9a79055df",
       "nombre": "Big Thunder Mountain",
       "desde_id": "14f756d6-d6fa-4200-8b41-db84ba294fa6",
-      "llegada": "20:30",
+      "llegada": "19:31",
+      "inicio_juego": "20:30",
+      "salida": "20:33",
       "caminata_min": 2,
       "espera_min": 59,
       "duracion_min": 3,
-      "acumulado_min": 93
+      "acumulado_min": 93,
+      "sin_dato_espera": false
     },
     {
       "orden": 4,
       "id": "0d822af0-bf02-47a7-bc29-672d2fa4f7ab",
       "nombre": "Pirates of the Caribbean",
       "desde_id": "852d957c-382e-4afb-bb74-70c9a79055df",
-      "llegada": "20:56",
+      "llegada": "20:38",
+      "inicio_juego": "20:56",
+      "salida": "20:59",
       "caminata_min": 5,
       "espera_min": 18,
       "duracion_min": 3,
-      "acumulado_min": 119
+      "acumulado_min": 119,
+      "sin_dato_espera": false
     }
   ],
   "tramos": [
@@ -74,28 +88,28 @@
   ],
   "descartadas": [
     {
-      "id": "f0525c25-4ea2-49b7-aab5-150b27658fb6",
-      "nombre": "Orbitron®"
-    },
-    {
-      "id": "03992704-698d-474b-a721-a5ac3498edb9",
-      "nombre": "Buzz Lightyear Laser Blast"
-    },
-    {
-      "id": "ddca340c-7ba1-4f23-89eb-0d3d52c84bda",
-      "nombre": "Star Wars Hyperspace Mountain"
-    },
-    {
-      "id": "ce87a0fe-c644-475e-abb6-9727e05cebff",
-      "nombre": "\"it's a small world\""
+      "id": "5d0ce227-7ad0-4402-a95b-6cf56f25a8ec",
+      "nombre": "Indiana Jones™ and the Temple of Peril"
     },
     {
       "id": "7c5b2c2d-1082-4e5c-b155-dc492db16e6e",
       "nombre": "Peter Pan's Flight"
     },
     {
-      "id": "5d0ce227-7ad0-4402-a95b-6cf56f25a8ec",
-      "nombre": "Indiana Jones™ and the Temple of Peril"
+      "id": "ce87a0fe-c644-475e-abb6-9727e05cebff",
+      "nombre": "\"it's a small world\""
+    },
+    {
+      "id": "ddca340c-7ba1-4f23-89eb-0d3d52c84bda",
+      "nombre": "Star Wars Hyperspace Mountain"
+    },
+    {
+      "id": "03992704-698d-474b-a721-a5ac3498edb9",
+      "nombre": "Buzz Lightyear Laser Blast"
+    },
+    {
+      "id": "f0525c25-4ea2-49b7-aab5-150b27658fb6",
+      "nombre": "Orbitron®"
     }
   ],
   "_request": {

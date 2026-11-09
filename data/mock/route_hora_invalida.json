@@ -1,9 +1,11 @@
 {
   "estado": "hora_invalida",
-  "mensaje": "La hora de inicio (05:00) está fuera del horario de apertura del parque el 2026-11-01 (09:30–22:00).",
+  "mensaje": "La hora de inicio no es compatible con el horario del parque (09:30–22:00).",
   "t_max_min": null,
   "tiempo_total_min": 0,
   "calculo_ms": 0,
+  "resoluciones_milp": 0,
+  "gap_min": 0,
   "itinerario": [],
   "tramos": [],
   "descartadas": [],

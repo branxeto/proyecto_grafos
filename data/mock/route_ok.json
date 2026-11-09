@@ -3,7 +3,9 @@
   "mensaje": "Itinerario calculado con éxito: 8 atracciones en 226 de 720 min disponibles.",
   "t_max_min": 720,
   "tiempo_total_min": 226,
-  "calculo_ms": 33,
+  "calculo_ms": 42,
+  "resoluciones_milp": 1,
+  "gap_min": 0,
   "itinerario": [
     {
       "orden": 1,
@@ -11,43 +13,55 @@
       "nombre": "Horse-Drawn Streetcars",
       "desde_id": "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5",
       "llegada": "10:01",
+      "inicio_juego": "10:01",
+      "salida": "10:04",
       "caminata_min": 1,
       "espera_min": 0,
       "duracion_min": 3,
-      "acumulado_min": 4
+      "acumulado_min": 4,
+      "sin_dato_espera": false
     },
     {
       "orden": 2,
       "id": "ddca340c-7ba1-4f23-89eb-0d3d52c84bda",
       "nombre": "Star Wars Hyperspace Mountain",
       "desde_id": "6bb88973-80d0-45cf-bffe-433f1c551362",
-      "llegada": "10:35",
+      "llegada": "10:13",
+      "inicio_juego": "10:35",
+      "salida": "10:38",
       "caminata_min": 9,
       "espera_min": 22,
       "duracion_min": 3,
-      "acumulado_min": 38
+      "acumulado_min": 38,
+      "sin_dato_espera": false
     },
     {
       "orden": 3,
       "id": "ce87a0fe-c644-475e-abb6-9727e05cebff",
       "nombre": "\"it's a small world\"",
       "desde_id": "ddca340c-7ba1-4f23-89eb-0d3d52c84bda",
-      "llegada": "10:53",
+      "llegada": "10:43",
+      "inicio_juego": "10:53",
+      "salida": "10:56",
       "caminata_min": 5,
       "espera_min": 10,
       "duracion_min": 3,
-      "acumulado_min": 56
+      "acumulado_min": 56,
+      "sin_dato_espera": false
     },
     {
       "orden": 4,
       "id": "7c5b2c2d-1082-4e5c-b155-dc492db16e6e",
       "nombre": "Peter Pan's Flight",
       "desde_id": "ce87a0fe-c644-475e-abb6-9727e05cebff",
-      "llegada": "11:51",
+      "llegada": "11:00",
+      "inicio_juego": "11:51",
+      "salida": "11:54",
       "caminata_min": 4,
       "espera_min": 51,
       "duracion_min": 3,
-      "acumulado_min": 114
+      "acumulado_min": 114,
+      "sin_dato_espera": false
     },
     {
       "orden": 5,
@@ -55,43 +69,55 @@
       "nombre": "Adventure Isle",
       "desde_id": "7c5b2c2d-1082-4e5c-b155-dc492db16e6e",
       "llegada": "11:58",
+      "inicio_juego": "11:58",
+      "salida": "12:01",
       "caminata_min": 4,
       "espera_min": 0,
       "duracion_min": 3,
-      "acumulado_min": 121
+      "acumulado_min": 121,
+      "sin_dato_espera": false
     },
     {
       "orden": 6,
       "id": "0d822af0-bf02-47a7-bc29-672d2fa4f7ab",
       "nombre": "Pirates of the Caribbean",
       "desde_id": "63dfcdab-86c2-4185-99b1-5a353d81bb52",
-      "llegada": "12:21",
+      "llegada": "12:04",
+      "inicio_juego": "12:21",
+      "salida": "12:24",
       "caminata_min": 3,
       "espera_min": 17,
       "duracion_min": 3,
-      "acumulado_min": 144
+      "acumulado_min": 144,
+      "sin_dato_espera": false
     },
     {
       "orden": 7,
       "id": "852d957c-382e-4afb-bb74-70c9a79055df",
       "nombre": "Big Thunder Mountain",
       "desde_id": "0d822af0-bf02-47a7-bc29-672d2fa4f7ab",
-      "llegada": "13:18",
+      "llegada": "12:29",
+      "inicio_juego": "13:18",
+      "salida": "13:21",
       "caminata_min": 5,
       "espera_min": 49,
       "duracion_min": 3,
-      "acumulado_min": 201
+      "acumulado_min": 201,
+      "sin_dato_espera": false
     },
     {
       "orden": 8,
       "id": "323bec06-fef7-4a60-989d-e3fcf9d3db7e",
       "nombre": "Thunder Mesa Riverboat Landing",
       "desde_id": "852d957c-382e-4afb-bb74-70c9a79055df",
-      "llegada": "13:43",
+      "llegada": "13:23",
+      "inicio_juego": "13:43",
+      "salida": "13:46",
       "caminata_min": 2,
       "espera_min": 20,
       "duracion_min": 3,
-      "acumulado_min": 226
+      "acumulado_min": 226,
+      "sin_dato_espera": false
     }
   ],
   "tramos": [
