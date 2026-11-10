@@ -1,0 +1,17 @@
+# Nunca subir secretos ni artefactos locales a Vercel.
+.env*
+!frontend/.env.production
+.venv/
+.vercel/
+build/
+logs/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+__pycache__/
+**/__pycache__/
+.claude/
+.vscode/
+pyproject.toml
+uv.lock

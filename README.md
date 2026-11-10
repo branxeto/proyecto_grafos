@@ -9,7 +9,7 @@ FastAPI y una landing page React que calcula el recorrido óptimo.
 ### Requisitos
 
 - Docker + Docker Compose (PostgreSQL 16 en el contenedor `postgres_grafos`).
-- Python 3.10 con el entorno `.venv/` (`requirements.txt`).
+- Python 3.10 con el entorno `.venv/` (`requirements-dev.txt`: runtime de `requirements.txt` + uvicorn, pytest, httpx).
 - Node.js 20+ (probado con 24) y npm.
 - Puerto 5432 libre: el PostgreSQL 14 nativo debe seguir **deshabilitado**.
 
@@ -29,7 +29,7 @@ No usar `docker compose down -v` sin respaldo del seed: borra el volumen.
 
 ```bash
 python3 -m venv .venv               # solo la primera vez
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt
 .venv/bin/uvicorn api.app:app --port 8000
 ```
 

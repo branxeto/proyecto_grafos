@@ -1,8 +1,6 @@
+# Dependencias de runtime (las que instala Vercel para la función de la API).
+fastapi==0.162.2
 networkx==3.4.2
 numpy==2.2.6
 psycopg2-binary==2.9.13
 scipy==1.15.3
-fastapi==0.162.2
-uvicorn[standard]==0.54.0
-pytest==9.2.0
-httpx==0.28.1

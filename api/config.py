@@ -5,17 +5,32 @@ Las zonas y el encuadre se movieron tal cual desde scripts/exportar_mocks.py par
 GET /api/park (Fase 3) y los mocks usen una sola fuente.
 """
 import os
+from urllib.parse import parse_qs, urlsplit
 
 # ---------------------------------------------------------------------------
-# Base de datos (contenedor postgres_grafos)
+# Base de datos
+#   - DATABASE_URL (producción, Supabase): tiene prioridad. Si la URL no fija sslmode,
+#     se fuerza sslmode=require.
+#   - Si no existe: variables PG_* con los valores del contenedor postgres_grafos.
+# El dict se pasa tal cual a psycopg2.connect(**DB).
 # ---------------------------------------------------------------------------
-DB = {
-    "host": os.environ.get("PG_HOST", "localhost"),
-    "port": int(os.environ.get("PG_PORT", "5432")),
-    "dbname": os.environ.get("PG_DBNAME", "parque_atracciones"),
-    "user": os.environ.get("PG_USER", "usuario"),
-    "password": os.environ.get("PG_PASSWORD", "usuario"),
-}
+def _config_db():
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if url:
+        db = {"dsn": url}
+        if "sslmode" not in parse_qs(urlsplit(url).query):
+            db["sslmode"] = "require"
+        return db
+    return {
+        "host": os.environ.get("PG_HOST", "localhost"),
+        "port": int(os.environ.get("PG_PORT", "5432")),
+        "dbname": os.environ.get("PG_DBNAME", "parque_atracciones"),
+        "user": os.environ.get("PG_USER", "usuario"),
+        "password": os.environ.get("PG_PASSWORD", "usuario"),
+    }
+
+
+DB = _config_db()
 
 # ---------------------------------------------------------------------------
 # Constantes del modelo (invariante 1 de CLAUDE.md: no modificar)

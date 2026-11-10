@@ -7,3 +7,7 @@ logs/
 frontend/node_modules/
 frontend/dist/
 .env.supabase
+.vercel/
+# Generados por el builder Python de Vercel en cada `vercel build`
+/pyproject.toml
+/uv.lock

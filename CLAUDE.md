@@ -61,5 +61,7 @@
 
 ## Convenciones
 - Idioma: español (código, comentarios, commits).
-- Python: entorno en `.venv/`; ejecutar con `.venv/bin/python`; dependencias en `requirements.txt`.
+- Python: entorno en `.venv/`; ejecutar con `.venv/bin/python`; dependencias de runtime en
+  `requirements.txt` (las instala Vercel) y de desarrollo en `requirements-dev.txt`
+  (`.venv/bin/pip install -r requirements-dev.txt`).
 - Compilación C++: `g++ -std=c++17 -O2 -DCURL_WRITEFUNC_ERROR=0 $(pkg-config --cflags libpqxx libcurl) <src> -o build/<bin> $(pkg-config --libs libpqxx libcurl) -lpq`
