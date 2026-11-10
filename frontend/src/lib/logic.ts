@@ -410,3 +410,8 @@ export function ahorroDatos(): boolean {
     return false;
   }
 }
+
+/** Texto secundario del estado Calculando cuando la espera supera 4 s. */
+export function textoCalculoLento(n: number): string {
+  return `Optimizando ${n} atracciones, puede tardar unos segundos…`;
+}

@@ -43,6 +43,21 @@
 - `scripts/`: scripts auxiliares de verificación.
 - `reports/`: reportes de verificación. `logs/`: salidas de scrapers.
 - `build/`: binarios compilados (ignorado por git).
+- `api/`: backend FastAPI.
+  - `optimizador.py`: el modelo de `main.py` hecho invocable (formulación idéntica).
+  - `planificador.py`: regla de descarte por prefijos, cotas y certificado UB. Es
+    PREPROCESAMIENTO alrededor del MILP: elige el prefijo S[:k*] que cabe y llama al modelo
+    tal cual; no cambia objetivo ni restricciones.
+  - `app.py` (GET /api/health, GET /api/park, POST /api/route), `datos.py`, `config.py`.
+- `frontend/`: React + Vite + TS. `src/lib/api.ts` es el único acceso a datos
+  (`VITE_USE_MOCKS=true` usa los JSON de `public/assets`). `.env.production` fija mocks=false.
+- `tests/`: `test_regresion.py` (salida idéntica a `main.py`, vía `_main_original.py`),
+  `test_planificador.py`, `test_api.py`. Requieren la BD arriba.
+
+## Comandos
+- API: `.venv/bin/uvicorn api.app:app --port 8000`
+- Frontend: `npm --prefix frontend run dev` (proxy /api → :8000) · `run dev:mocks` · `run build`
+- Tests: `.venv/bin/python -m pytest -q` y `npm --prefix frontend run build` (sin errores TS).
 
 ## Convenciones
 - Idioma: español (código, comentarios, commits).

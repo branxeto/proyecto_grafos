@@ -13,6 +13,8 @@ interface Props {
   modo: Modo;
   resultado: RouteResponse | null;
   hoverId: string | null;
+  /** N.º de atracciones si el cálculo ya supera 4 s; null en otro caso. */
+  calculoLento: number | null;
   debug: boolean;
   acciones: Acciones;
 }
@@ -31,6 +33,7 @@ export default function MapaParque({
   modo,
   resultado,
   hoverId,
+  calculoLento,
   debug,
   acciones,
 }: Props) {
@@ -376,7 +379,12 @@ export default function MapaParque({
               <div className="ro-sweep" aria-hidden="true" />
               <div className="ro-calc-pill" aria-hidden="true">
                 <span className="ro-calc-dot" />
-                Calculando ruta óptima…
+                <span className="ro-calc-txt">
+                  Calculando ruta óptima…
+                  {calculoLento !== null && (
+                    <span className="ro-calc-sub">{L.textoCalculoLento(calculoLento)}</span>
+                  )}
+                </span>
               </div>
             </>
           )}

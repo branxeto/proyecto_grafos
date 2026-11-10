@@ -11,6 +11,9 @@ import MapaParque from './MapaParque';
 
 type EscenarioSel = 'auto' | Escenario;
 
+/** Tras esta espera, el estado Calculando muestra el texto secundario de paciencia. */
+const ESPERA_LENTA_MS = 4000;
+
 export default function Planificador() {
   const [park, setPark] = useState<Park | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -25,6 +28,9 @@ export default function Planificador() {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const [escenario, setEscenario] = useState<EscenarioSel>('auto');
+  /* N.º de atracciones en optimización cuando la espera supera ESPERA_LENTA_MS; null si no. */
+  const [calculoLento, setCalculoLento] = useState<number | null>(null);
+  const temporizadorLento = useRef<number | undefined>(undefined);
 
   const [debug] = useState(() => L.debugActivo());
   const calculoId = useRef(0);
@@ -67,11 +73,23 @@ export default function Planificador() {
     setErrorCalculo('');
     setHoverId(null);
     setAnuncio('Calculando ruta óptima…');
+    setCalculoLento(null);
+    window.clearTimeout(temporizadorLento.current);
+    const n = req.seleccion.length;
+    temporizadorLento.current = window.setTimeout(() => {
+      if (id === calculoId.current) setCalculoLento(n);
+    }, ESPERA_LENTA_MS);
+    /* Sin timeout ni AbortController: el MILP puede tardar decenas de segundos. */
+    const terminar = () => {
+      window.clearTimeout(temporizadorLento.current);
+      setCalculoLento(null);
+    };
 
     const minimo = new Promise((r) => setTimeout(r, L.ANIM.minCalculo * 1000));
     Promise.all([postRoute(req, esc), minimo])
       .then(([res]) => {
         if (id !== calculoId.current) return;
+        terminar();
         if (res.estado === 'hora_invalida') {
           setModo('seleccion');
           setResultado(null);
@@ -100,11 +118,14 @@ export default function Planificador() {
       })
       .catch((e: Error) => {
         if (id !== calculoId.current) return;
+        terminar();
         setModo('seleccion');
         setErrorCalculo(e?.message || 'No se pudo calcular la ruta. Intenta de nuevo.');
         setAnuncio('No se pudo calcular la ruta.');
       });
   }, [debug]);
+
+  useEffect(() => () => window.clearTimeout(temporizadorLento.current), []);
 
   const acciones = useMemo<Acciones>(
     () => ({
@@ -175,6 +196,7 @@ export default function Planificador() {
 
       <p className="ro-sr" role="status" aria-live="polite">
         {anuncio}
+        {modo === 'calculando' && calculoLento !== null ? ` ${L.textoCalculoLento(calculoLento)}` : ''}
       </p>
 
       {!park && !errorCarga && (
@@ -210,6 +232,7 @@ export default function Planificador() {
               modo={modo}
               resultado={resultado}
               hoverId={hoverId}
+              calculoLento={modo === 'calculando' ? calculoLento : null}
               debug={debug}
               acciones={acciones}
             />

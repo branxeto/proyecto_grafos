@@ -18,3 +18,7 @@
     grid-row: span 3;
   }
 }
+
+/* Estado Calculando: texto secundario tras 4 s de espera. */
+.ro-calc-txt { display: flex; flex-direction: column; gap: 2px; }
+.ro-calc-sub { font-size: 12px; font-weight: 400; color: var(--muted-2); white-space: normal; }
