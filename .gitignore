@@ -6,3 +6,4 @@ node_modules/
 logs/
 frontend/node_modules/
 frontend/dist/
+.env.supabase

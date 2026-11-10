@@ -53,7 +53,15 @@
       "Bash(systemctl restart postgresql*)",
       "Bash(docker volume rm *)",
       "Bash(docker system prune *)",
-      "Read(~/.pgpass)"
+      "Read(~/.pgpass)",
+      "Read(.env.supabase)",
+      "Read(./.env.supabase)",
+      "Bash(cat .env.supabase*)",
+      "Bash(less .env.supabase*)",
+      "Bash(head .env.supabase*)",
+      "Bash(tail .env.supabase*)",
+      "Bash(grep * .env.supabase*)",
+      "Bash(vercel env pull*)"
     ]
   }
 }
