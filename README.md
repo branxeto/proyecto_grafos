@@ -80,8 +80,9 @@ npm --prefix frontend run build      # tsc -b + vite build, sin errores de TypeS
 
 ## Despliegue
 
-Producción: **https://ruta-optima-teal.vercel.app** (dominio de producción del proyecto
-Vercel `ruta-optima`; siempre apunta al último deploy `--prod`).
+Producción: **https://ruta-optima-udp.vercel.app** (dominio del proyecto Vercel
+`ruta-optima`; también responde en https://ruta-optima-teal.vercel.app). Ambos apuntan
+siempre al último deploy `--prod`.
 
 ### Arquitectura
 
@@ -150,7 +151,7 @@ nunca `--prebuilt`).
 ```bash
 vercel link --project ruta-optima   # solo la primera vez en una copia nueva del repo
 vercel deploy                       # preview (protegido por Vercel Authentication)
-vercel deploy --prod                # producción → https://ruta-optima-teal.vercel.app
+vercel deploy --prod                # producción → https://ruta-optima-udp.vercel.app
 vercel curl /api/health --deployment <url-del-preview>   # probar un preview protegido
 ```
 
