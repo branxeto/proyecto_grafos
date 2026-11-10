@@ -142,6 +142,9 @@ BEGIN
   END IF;
 END $$;
 ALTER ROLE ruta_api WITH LOGIN PASSWORD :'pw';
+-- Supabase trae extra_float_digits = 0 (15 dígitos); el Postgres 16 local usa 1
+-- (salida exacta). Con 1, /api/park devuelve las mismas coordenadas que en local.
+ALTER ROLE ruta_api SET extra_float_digits = 1;
 
 GRANT USAGE ON SCHEMA public TO ruta_api;
 GRANT SELECT ON public.atracciones, public.conexiones_parques, public.tiempos_espera TO ruta_api;

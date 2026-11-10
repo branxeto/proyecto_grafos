@@ -7,7 +7,13 @@ logs/
 frontend/node_modules/
 frontend/dist/
 .env.supabase
+# Vercel CLI (vínculo del proyecto y salida de builds)
 .vercel/
 # Generados por el builder Python de Vercel en cada `vercel build`
 /pyproject.toml
 /uv.lock
+# Secretos locales (.env.supabase, .env.local con VERCEL_OIDC_TOKEN, …).
+# Los .env del frontend no tienen secretos y siguen versionados.
+.env*
+!frontend/.env.development
+!frontend/.env.production
