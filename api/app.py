@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from api import config, datos, planificador
+from api.candidatas import tipo_nodo
 
 app = FastAPI(
     title="Ruta Óptima — API",
@@ -132,14 +133,6 @@ def _zona_por_nombre():
     return mapa
 
 
-def _tipo(id_nodo, nombre):
-    if id_nodo == config.ID_ENTRADA:
-        return "entrada"
-    if "Disneyland Railroad" in nombre:
-        return "estacion"
-    return "atraccion"
-
-
 @functools.lru_cache(maxsize=1)
 def construir_park():
     """Arma el contrato de GET /api/park desde la BD. Cacheado en memoria por proceso."""
@@ -170,7 +163,7 @@ def construir_park():
                 "es_entrada": n["id"] == config.ID_ENTRADA,
                 "sin_dato_espera": len(esperas) == 0,
                 "esperas": esperas,
-                "tipo": _tipo(n["id"], n["nombre"]),
+                "tipo": tipo_nodo(n["id"], n["nombre"]),
             }
         )
 

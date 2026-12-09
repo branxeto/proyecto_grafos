@@ -317,6 +317,7 @@ UMBRAL_CASI_CABEN_MS = 20000
 UMBRAL_PRUEBA_INFACTIBLE_S = 12
 
 
+@pytest.mark.perf
 @pytest.mark.parametrize("fecha", sorted(config.HORARIOS))
 def test_rendimiento_seleccion_completa(fecha):
     S = seleccion_completa(fecha)
@@ -333,6 +334,7 @@ def test_rendimiento_seleccion_completa(fecha):
             )
 
 
+@pytest.mark.perf
 @pytest.mark.parametrize("hora,k_esperado", [("12:00", 33), ("13:00", 28), ("14:00", 26)])
 def test_rendimiento_casi_caben(hora, k_esperado):
     S = seleccion_completa("2026-11-01")

@@ -18,3 +18,5 @@ frontend/dist/
 !frontend/.env.development
 !frontend/.env.production
 .claude/settings.local.json
+# Salida del benchmark del OP libre (scripts/benchmark_op.py | tee)
+reports/benchmark_op.log
