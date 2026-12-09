@@ -17,3 +17,4 @@ frontend/dist/
 .env*
 !frontend/.env.development
 !frontend/.env.production
+.claude/settings.local.json
