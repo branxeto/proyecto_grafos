@@ -1,20 +1,24 @@
 /* Panel 2.2: ilustración · red de aristas · RutaOverlay · nodos · tarjeta flotante,
-   más los estados Calculando y Resultado. Presentacional. */
+   más los estados Calculando y Resultado. Presentacional.
+   En la etapa de selección la intensidad terracota de cada nodo refleja su puntaje 0–10;
+   en el resultado, la ruta va en turquesa y las no incluidas con contorno discontinuo. */
 import { useMemo, useState } from 'react';
 
 import * as L from '../lib/logic';
-import type { Acciones, Modo, Park, RouteResponse } from '../types';
+import type { Acciones, Modo, Park, Puntajes, RouteResponse } from '../types';
+import type { Progreso } from './Planificador';
 import RutaOverlay from './RutaOverlay';
 
 interface Props {
   park: Park;
   fecha: string;
-  seleccion: string[];
+  puntajes: Puntajes;
+  candidatas: Set<string>;
   modo: Modo;
   resultado: RouteResponse | null;
   hoverId: string | null;
-  /** N.º de atracciones si el cálculo ya supera 4 s; null en otro caso. */
-  calculoLento: number | null;
+  /** Segundos del cálculo en curso y n.º de atracciones si ya supera 3 s; null si no calcula. */
+  progreso: Progreso | null;
   debug: boolean;
   acciones: Acciones;
 }
@@ -29,11 +33,12 @@ interface Fila {
 export default function MapaParque({
   park,
   fecha,
-  seleccion,
+  puntajes,
+  candidatas,
   modo,
   resultado,
   hoverId,
-  calculoLento,
+  progreso,
   debug,
   acciones,
 }: Props) {
@@ -51,7 +56,12 @@ export default function MapaParque({
   );
 
   const paradas = enRes ? L.paradas(resultado) : {};
-  const descIds = enRes ? L.descartadasIds(resultado) : {};
+  const noInc = enRes ? L.noIncluidas(resultado) : {};
+  /* Orden estable de las candidatas con interés (retardo del pulso al calcular). */
+  const ordenInteres: Record<string, number> = {};
+  park.nodos
+    .filter((n) => candidatas.has(n.id) && (puntajes[n.id] ?? 0) > 0)
+    .forEach((n, k) => { ordenInteres[n.id] = k; });
   const geo = useMemo(
     () => (enRes ? L.geometriaTramos(park, resultado) : []),
     [enRes, park, resultado],
@@ -102,23 +112,30 @@ export default function MapaParque({
           { k: 'Acumulado', v: `${hp.acumulado_min} min` },
         ],
       };
-    } else if (enRes && descIds[hn.id] && seleccion.indexOf(hn.id) >= 0) {
+    } else if (enRes && noInc[hn.id] !== undefined) {
       tip = {
         titulo: hn.nombre,
         sub: hn.zona,
         cls: 'is-desc',
         x: hn.x,
         y: hn.y,
-        filas: [{ k: 'Estado', v: 'Fuera de tiempo' }],
+        filas: [
+          { k: 'Estado', v: 'No incluida en la ruta óptima' },
+          { k: 'Puntaje', v: String(noInc[hn.id]) },
+        ],
       };
     } else {
       const he = L.espera(hn, fecha);
-      const hi = seleccion.indexOf(hn.id);
       const filas: Fila[] = [
         { k: 'Espera del día', v: he === null ? 'Sin registro de espera' : `${he} min` },
         { k: 'Duración', v: `${L.DURACION_MIN} min` },
       ];
-      if (hi >= 0 && !enRes) filas.push({ k: 'Orden de selección', v: String(hi + 1) });
+      if (candidatas.has(hn.id)) {
+        const p = puntajes[hn.id] ?? 0;
+        filas.push({ k: 'Puntaje', v: p === 0 ? '0 · No me interesa' : `${p} de 10` });
+      } else {
+        filas.push({ k: 'Ruta', v: L.textoMotivo(L.motivoExclusion(hn)) });
+      }
       tip = {
         titulo: hn.nombre,
         sub: hn.zona + (L.esEstacion(hn) ? ' · Estación de tren' : ''),
@@ -189,8 +206,8 @@ export default function MapaParque({
                   Entrada
                 </span>
                 <span className="ro-legend-i">
-                  <span className="ro-lg ro-lg--sel" />
-                  Seleccionada
+                  <span className="ro-lg ro-lg--p" />
+                  Intensidad = puntaje
                 </span>
               </>
             ) : (
@@ -205,7 +222,7 @@ export default function MapaParque({
                 </span>
                 <span className="ro-legend-i">
                   <span className="ro-lg ro-lg--desc" />
-                  Fuera de tiempo
+                  No incluida
                 </span>
               </>
             )}
@@ -311,12 +328,13 @@ export default function MapaParque({
           {park.nodos
             .filter((nd) => !nd.es_entrada)
             .map((nd) => {
-              const i = seleccion.indexOf(nd.id);
-              const on = i >= 0;
+              const esCand = candidatas.has(nd.id);
+              const punt = esCand ? (puntajes[nd.id] ?? 0) : 0;
+              const on = esCand && punt > 0;
               const est = L.esEstacion(nd);
               const p = paradas[nd.id];
               const esRuta = !!p;
-              const esDesc = enRes && !!descIds[nd.id] && on;
+              const esNoInc = enRes && noInc[nd.id] !== undefined;
               const esp = L.espera(nd, fecha);
               let cls = 'ro-node' + (est ? ' is-est' : '');
               let num = '';
@@ -325,22 +343,25 @@ export default function MapaParque({
                 if (esRuta) {
                   cls += ' is-ruta' + (nd.id === ultimoId ? ' is-ultimo' : '');
                   num = String(p.orden);
-                } else if (esDesc) cls += ' is-desc';
+                } else if (esNoInc) cls += ' is-desc';
                 else cls += ' is-dim';
                 aria = esRuta
-                  ? `Parada ${p.orden}: ${nd.nombre}, llegada ${p.llegada}`
-                  : nd.nombre + (esDesc ? ', fuera de tiempo' : ', no incluida en la ruta');
+                  ? `Parada ${p.orden}: ${nd.nombre}, llegada ${p.llegada}, puntaje ${p.puntaje}`
+                  : nd.nombre +
+                    (esNoInc
+                      ? `, no incluida en la ruta óptima, puntaje ${noInc[nd.id]}`
+                      : ', fuera de la ruta');
               } else {
-                if (on) {
-                  cls += ' is-on';
-                  num = String(i + 1);
-                }
+                if (on) cls += ' is-on is-score';
+                else if (esCand) cls += ' is-cero';
+                else cls += ' is-excl';
                 aria =
                   `${nd.nombre}, ${nd.zona}` +
                   (est ? ', estación de tren' : '') +
                   ', ' +
-                  (esp === null ? 'sin registro de espera' : `espera ${esp} min`) +
-                  (on ? `, orden ${i + 1}` : '');
+                  (esCand
+                    ? `espera ${esp} min, puntaje ${punt}${punt === 0 ? ', no me interesa' : ''}`
+                    : `no disponible: ${L.textoMotivo(L.motivoExclusion(nd)).toLowerCase()}`);
               }
               if (hotNode === nd.id) cls += ' is-hot';
               return (
@@ -353,15 +374,15 @@ export default function MapaParque({
                       left: L.pct(nd.x),
                       top: L.pct(nd.y),
                       '--nn': (nnMap[nd.id] || 1).toFixed(4),
-                      '--i': on ? i : 0,
+                      '--i': ordenInteres[nd.id] ?? 0,
+                      '--p': (punt / L.PUNTAJE_MAX).toFixed(2),
                       '--arr': `${llegada[nd.id] || 0}s`,
                     } as React.CSSProperties
                   }
-                  aria-pressed={on}
-                  aria-disabled={!editable}
+                  aria-disabled={!editable || !esCand}
                   aria-label={aria}
                   onClick={() => {
-                    if (editable) acciones.toggle(nd.id);
+                    if (editable && esCand) acciones.foco(nd.id);
                   }}
                   onMouseEnter={() => setHover({ t: 'n', id: nd.id })}
                   onMouseLeave={() => limpiarSi({ t: 'n', id: nd.id })}
@@ -380,9 +401,12 @@ export default function MapaParque({
               <div className="ro-calc-pill" aria-hidden="true">
                 <span className="ro-calc-dot" />
                 <span className="ro-calc-txt">
-                  Calculando ruta óptima…
-                  {calculoLento !== null && (
-                    <span className="ro-calc-sub">{L.textoCalculoLento(calculoLento)}</span>
+                  <span>
+                    Calculando ruta óptima…{' '}
+                    <span className="ro-calc-seg">{`${progreso?.segundos ?? 0} s`}</span>
+                  </span>
+                  {progreso?.lento != null && (
+                    <span className="ro-calc-sub">{L.textoCalculoLento(progreso.lento)}</span>
                   )}
                 </span>
               </div>

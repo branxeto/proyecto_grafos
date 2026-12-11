@@ -1,30 +1,53 @@
-/* Itinerario (bajo el mapa): aviso de descartadas · resumen · tabla responsiva.
-   Columnas: Llegada · Subida · Caminata · Espera · Duración · Acumulado. */
+/* Itinerario (bajo el mapa): resumen con etiqueta de método · tabla responsiva ·
+   no incluidas. Columnas: Puntaje · Llegada · Subida · Caminata · Espera · Duración ·
+   Acumulado. Estados sin_tiempo y sin_candidatas: aviso con el mensaje de la API. */
 import { USAR_MOCKS } from '../lib/api';
 import * as L from '../lib/logic';
-import type { Park, RouteRequest, RouteResponse } from '../types';
+import type { Park, Perfiles, RouteRequest, RouteResponse } from '../types';
 
 interface Props {
   park: Park;
+  perfiles: Perfiles;
   resultado: RouteResponse;
   solicitud: RouteRequest | null;
-  seleccion: string[];
 }
 
-export default function Itinerario({ park, resultado, solicitud, seleccion }: Props) {
-  const ent = L.entrada(park);
-  const sinTiempo = resultado.estado === 'sin_tiempo' || resultado.itinerario.length === 0;
-  const stale = !!solicitud && !L.mismaSeleccion(seleccion, solicitud.seleccion);
+function IconoAviso() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3.5 22 20.5H2L12 3.5Z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.6v.1" />
+    </svg>
+  );
+}
 
-  /* Solo con mocks puede llegar una respuesta que no corresponde a la selección. */
+export default function Itinerario({ park, perfiles, resultado, solicitud }: Props) {
+  const ent = L.entrada(park);
+  const hayRuta = resultado.estado === 'ok' && resultado.itinerario.length > 0;
+  const etiqueta = L.etiquetaMetodo(resultado);
+  const noInc = [...resultado.no_incluidas].sort(
+    (a, b) => b.puntaje - a.puntaje || a.nombre.localeCompare(b.nombre, 'es'),
+  );
+  const nombrePerfil =
+    perfiles.perfiles.find((p) => p.id === resultado.perfil)?.nombre ?? resultado.perfil;
+
+  /* Solo con mocks puede llegar una respuesta que no corresponde a la solicitud. */
   const esMock =
     USAR_MOCKS &&
     !!resultado._request &&
     !!solicitud &&
-    !(
-      resultado._request.fecha === solicitud.fecha &&
-      resultado._request.hora_inicio === solicitud.hora_inicio &&
-      L.mismoConjunto(resultado._request.seleccion, solicitud.seleccion)
+    !L.mismaSolicitud(
+      { ...resultado._request, perfil: resultado._request.perfil || L.PERFIL_DEFECTO },
+      solicitud,
     );
 
   return (
@@ -38,65 +61,41 @@ export default function Itinerario({ park, resultado, solicitud, seleccion }: Pr
         <h3 id="ro-itin-title" className="ro-panel-title">
           Itinerario
         </h3>
-        <span className="ro-itin-ms">
-          {`Calculado en ${resultado.calculo_ms} ms`}
-          {resultado.resoluciones_milp > 0
-            ? ` · ${L.plural(resultado.resoluciones_milp, 'resolución', 'resoluciones')} del MILP`
-            : ''}
-        </span>
+        <span className="ro-itin-ms">{`Calculado en ${resultado.calculo_ms} ms`}</span>
       </div>
       <div className="ro-itin-body">
-        {sinTiempo ? (
+        {!hayRuta ? (
           <div className="ro-alert" role="note">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3.5 22 20.5H2L12 3.5Z" />
-              <path d="M12 10v4.5" />
-              <path d="M12 17.6v.1" />
-            </svg>
-            <span>{resultado.mensaje}</span>
+            <IconoAviso />
+            <span>
+              {resultado.mensaje}
+              {resultado.estado === 'sin_tiempo' &&
+                ` Prueba una hora de inicio más temprana (${resultado.t_max_min} min disponibles).`}
+              {resultado.estado === 'sin_candidatas' &&
+                ' Sube el puntaje de al menos una atracción.'}
+            </span>
           </div>
         ) : (
           <>
-            {resultado.estado === 'parcial' && resultado.descartadas.length > 0 && (
-              <div className="ro-alert" role="note">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 3.5 22 20.5H2L12 3.5Z" />
-                  <path d="M12 10v4.5" />
-                  <path d="M12 17.6v.1" />
-                </svg>
-                <span>{L.avisoDescartadas(resultado.descartadas)}</span>
-              </div>
-            )}
-            <p className="ro-sum">{L.resumen(resultado)}</p>
-            {stale && (
-              <p className="ro-note is-warn">
-                La selección cambió desde este cálculo. Recalcula para actualizar el itinerario.
-              </p>
-            )}
+            <div className="ro-sum-row">
+              <p className="ro-sum">{L.resumen(resultado)}</p>
+              {etiqueta && (
+                <span className={etiqueta.verificada ? 'ro-metodo is-ok' : 'ro-metodo is-aprox'}>
+                  {etiqueta.texto}
+                </span>
+              )}
+            </div>
+            <p className="ro-note">
+              {`${resultado.mensaje} Perfil: ${nombrePerfil}${solicitud?.puntajes ? ' (personalizado)' : ''}.`}
+            </p>
             {esMock && (
               <p className="ro-note">
                 Prototipo: esta es la respuesta de ejemplo del mock y no corresponde exactamente a
-                tu selección. Con la API real, la ruta usa tus atracciones.
+                tus preferencias. Con la API real, la ruta usa tus puntajes.
               </p>
             )}
             <div className="ro-table-wrap">
-              <table className="ro-table">
+              <table className="ro-table ro-table--op">
                 <caption className="ro-sr">Itinerario en orden de visita</caption>
                 <thead>
                   <tr>
@@ -104,6 +103,7 @@ export default function Itinerario({ park, resultado, solicitud, seleccion }: Pr
                       <span className="ro-sr">Orden</span>#
                     </th>
                     <th scope="col">Atracción</th>
+                    <th scope="col">Puntaje</th>
                     <th scope="col">Llegada</th>
                     <th scope="col">Subida</th>
                     <th scope="col">Caminata</th>
@@ -119,6 +119,7 @@ export default function Itinerario({ park, resultado, solicitud, seleccion }: Pr
                       <span className="ro-sr">Salida</span>
                     </td>
                     <td>{`Salida · ${ent ? ent.nombre : 'Entrada'}`}</td>
+                    <td data-label="Puntaje">—</td>
                     <td className="ro-td-llegada" data-label="Hora">
                       {L.horaSalida(resultado, solicitud)}
                     </td>
@@ -134,6 +135,9 @@ export default function Itinerario({ park, resultado, solicitud, seleccion }: Pr
                         <span className="ro-num">{it.orden}</span>
                       </td>
                       <td>{it.nombre}</td>
+                      <td className="ro-td-puntaje" data-label="Puntaje">
+                        {it.puntaje}
+                      </td>
                       <td className="ro-td-llegada" data-label="Llegada">
                         {it.llegada}
                       </td>
@@ -150,6 +154,26 @@ export default function Itinerario({ park, resultado, solicitud, seleccion }: Pr
               </table>
             </div>
           </>
+        )}
+
+        {noInc.length > 0 && (
+          <div className="ro-noinc">
+            <p className="ro-res-sec">
+              <span className="ro-desc-dot" aria-hidden="true" />
+              {`No incluidas en la ruta óptima (${noInc.length})`}
+            </p>
+            <ul className="ro-noinc-list" aria-label="Atracciones no incluidas en la ruta óptima">
+              {noInc.map((d) => (
+                <li key={d.id} className="ro-noinc-row">
+                  <span className="ro-noinc-name">{d.nombre}</span>
+                  <span className="ro-noinc-p">
+                    <span className="ro-sr">puntaje </span>
+                    {d.puntaje}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </section>

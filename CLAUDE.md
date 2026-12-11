@@ -42,26 +42,57 @@
 - `db/01-init.sql`, `db/02-seed.sql`, `db/03-correccion-conexiones.sql`: inicialización
   de Postgres (orden alfabético).
 - `data/osm/disneyland_park.geojson`: coordenadas OSM de referencia (ODbL).
-- `scripts/`: scripts auxiliares de verificación.
+- `scripts/`: scripts auxiliares de verificación. `precalcular_op.py` genera
+  `data/precalculo/` (reanudable, `--workers`); `capturas_op.mjs` toma las capturas de
+  Playwright del frontend del OP en `reports/capturas/op/` (`capturas.mjs` es del flujo viejo).
+- `data/precalculo/`: `op_por_defecto_<fecha>.json` = {"resultados": {"HH:MM": respuesta}}
+  del perfil "por_defecto" cada 5 min (F0 sin límite). Lo genera el script; no editar a mano.
+- `data/mock/op/`: mocks del contrato de la Fase 3a (`route_ok_precalculado`, `route_ok_vivo`,
+  `route_sin_tiempo`, `route_hora_invalida`, `perfiles`), con `_request`. Los usa el
+  frontend con `VITE_USE_MOCKS=true`. `data/mock/route_*.json` (contrato viejo) solo los
+  usan los tests de la regla de prefijos.
 - `reports/`: reportes de verificación. `logs/`: salidas de scrapers.
 - `build/`: binarios compilados (ignorado por git).
 - `api/`: backend FastAPI.
   - `optimizador.py`: el modelo de `main.py` hecho invocable (formulación idéntica).
   - `formulaciones.py`: EXPERIMENTO F0–F3 con puntajes P_i ∈ [0,10] (`resolver_op_variante`).
-    `time_limit` existe solo aquí (opcional) y en `scripts/experimento_formulaciones.py`.
-  - `planificador.py`: regla de descarte por prefijos, cotas y certificado UB. Es
-    PREPROCESAMIENTO alrededor del MILP: elige el prefijo S[:k*] que cabe y llama al modelo
-    tal cual; no cambia objetivo ni restricciones.
-  - `app.py` (GET /api/health, GET /api/park, POST /api/route), `datos.py`, `config.py`.
+    `time_limit` (opcional) lo usan `planificar_op` y `scripts/experimento_formulaciones.py`.
+  - `planificador.py`: `planificar_op` es el FLUJO DE PRODUCCIÓN: candidatas ∩ {P > 0},
+    detección previa de `sin_candidatas`/`sin_tiempo`, F0 de `formulaciones.py` con
+    `time_limit` y respaldo voraz; `brecha_puntos` desde la cota dual. La regla de descarte
+    por prefijos (`planificar`, cotas y certificado UB) queda solo como historial (tests).
+  - `perfiles.py`: `CATEGORIAS` (32 candidatas: infantil/familiar/adrenalina) y `PERFILES`
+    (por_defecto, nino_adolescente, joven, grupo_familiar, grupo_amigos → puntaje por
+    categoría); `combinar(perfil, puntajes)` valida enteros 0–10 e ids candidatos.
+  - `heuristica.py`: `voraz_razon` (máx P_j/t_ij que aún cabe), respaldo sin solución.
+  - `candidatas.py`: `tipo_nodo` y candidatas por fecha (fuera estaciones y sin dato de espera).
+  - `app.py` (GET /api/health, GET /api/park, GET /api/perfiles, POST /api/route),
+    `datos.py`, `config.py` (`OP_TIME_LIMIT_S`: límite de HiGHS en s para cálculos en vivo,
+    por defecto 20).
 - `frontend/`: React + Vite + TS. `src/lib/api.ts` es el único acceso a datos
-  (`VITE_USE_MOCKS=true` usa los JSON de `public/assets`). `.env.production` fija mocks=false.
+  (`VITE_USE_MOCKS=true` usa `public/assets/park.json` y `data/mock/op/*.json`).
+  `.env.production` fija mocks=false. Timeout de fetch y del proxy de Vite: 60 s.
 - `tests/`: `test_regresion.py` (salida idéntica a `main.py`, vía `_main_original.py`),
-  `test_planificador.py`, `test_api.py`. Requieren la BD arriba.
+  `test_planificador.py`, `test_planificador_op.py`, `test_api.py`. Requieren la BD arriba.
+
+## Contrato de la API (Fase 3a)
+- `GET /api/perfiles` → `{perfiles: [{id, nombre}], categorias: {id: categoría},
+  puntajes: {perfil: {id: 0–10}}}`.
+- `POST /api/route` ← `{fecha, hora_inicio, perfil?, puntajes?}` (`puntajes` = {id: entero
+  0–10} que sobrescribe al perfil; `seleccion` → 422; ids o valores inválidos → 422).
+  → `estado` ok | hora_invalida | sin_tiempo | sin_candidatas; `metodo` precalculado | milp |
+  milp_limite | voraz (null si no hay ruta); `optimo_verificado`; `brecha_puntos`;
+  `puntaje_total`, `n_candidatas`, `n_visitadas`, `t_max_min`, `tiempo_total_min`,
+  `itinerario` (con `puntaje`), `tramos`, `no_incluidas` [{id, nombre, puntaje}],
+  `excluidas` [{id, nombre, motivo: estacion | sin_dato_espera | puntaje_cero}], `mensaje`.
+- Orden: (1) "por_defecto" sin `puntajes` → precálculo, con la hora redondeada HACIA ARRIBA
+  al múltiplo de 5 (indicado en `mensaje`); (2) caché LRU (256) por puntajes efectivos;
+  (3) cálculo en vivo con `OP_TIME_LIMIT_S` y límite por IP (1 concurrente, 30/h → 429).
 
 ## Comandos
 - API: `.venv/bin/uvicorn api.app:app --port 8000`
 - Frontend: `npm --prefix frontend run dev` (proxy /api → :8000) · `run dev:mocks` · `run build`
-- Tests: `.venv/bin/python -m pytest -q` y `npm --prefix frontend run build` (sin errores TS).
+- Tests: `.venv/bin/python -m pytest -q` (`-m "not perf"` omite las lentas) y `npm --prefix frontend run build` (sin errores TS).
 
 ## Convenciones
 - Idioma: español (código, comentarios, commits).

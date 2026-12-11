@@ -1,8 +1,7 @@
 /* =====================================================================
-   Contrato de datos de la API (design/claude-design-export/README.md §3)
-   más los campos añadidos por el backend: `tipo` en los nodos y
-   `inicio_juego`, `salida`, `sin_dato_espera`, `resoluciones_milp`,
-   `gap_min` y el estado 'sin_tiempo' en la ruta.
+   Contrato de datos de la API. GET /api/park: design/claude-design-export/README.md §3
+   más `tipo` en los nodos. GET /api/perfiles y POST /api/route: contrato del OP con
+   puntajes de la Fase 3a (api/app.py: Perfiles, RouteRequest, RouteResponse).
    ===================================================================== */
 
 export type Zona =
@@ -47,13 +46,35 @@ export interface Park {
   aristas: Arista[];
 }
 
-export interface RouteRequest {
-  fecha: string;
-  hora_inicio: string;
-  seleccion: string[]; // ids en ORDEN de selección = prioridad de descarte
+/* ---------- GET /api/perfiles ---------- */
+export type Categoria = 'infantil' | 'familiar' | 'adrenalina';
+
+export interface PerfilInfo {
+  id: string;
+  nombre: string;
 }
 
-export type EstadoRuta = 'ok' | 'parcial' | 'sin_tiempo' | 'hora_invalida';
+export interface Perfiles {
+  perfiles: PerfilInfo[]; // orden de presentación; el primero es "por_defecto"
+  categorias: Record<string, Categoria>; // id -> categoría (las 32 candidatas posibles)
+  puntajes: Record<string, Record<string, number>>; // perfil -> id -> 0–10
+}
+
+/** id -> puntaje 0–10 */
+export type Puntajes = Record<string, number>;
+
+/* ---------- POST /api/route ---------- */
+export interface RouteRequest {
+  fecha: string; // YYYY-MM-DD
+  hora_inicio: string; // HH:mm
+  perfil?: string;
+  /** Solo si el usuario modificó algún valor: sobrescribe los puntajes del perfil. */
+  puntajes?: Puntajes;
+}
+
+export type EstadoRuta = 'ok' | 'hora_invalida' | 'sin_tiempo' | 'sin_candidatas';
+export type Metodo = 'precalculado' | 'milp' | 'milp_limite' | 'voraz';
+export type MotivoExclusion = 'estacion' | 'sin_dato_espera' | 'puntaje_cero';
 
 export interface ItinerarioItem {
   orden: number;
@@ -68,6 +89,7 @@ export interface ItinerarioItem {
   duracion_min: number;
   acumulado_min: number;
   sin_dato_espera: boolean;
+  puntaje: number;
 }
 
 export interface Tramo {
@@ -76,23 +98,38 @@ export interface Tramo {
   minutos: number;
 }
 
-export interface Descartada {
+export interface NoIncluida {
   id: string;
   nombre: string;
+  puntaje: number;
+}
+
+export interface Excluida {
+  id: string;
+  nombre: string;
+  motivo: MotivoExclusion;
 }
 
 export interface RouteResponse {
   estado: EstadoRuta;
   mensaje: string;
-  t_max_min: number | null;
+  fecha: string;
+  hora_inicio: string; // la usada en el cálculo (puede venir redondeada)
+  perfil: string;
+  t_max_min: number | null; // null en hora_invalida
   tiempo_total_min: number;
+  puntaje_total: number;
+  n_candidatas: number; // candidatas con puntaje > 0
+  n_visitadas: number;
   calculo_ms: number;
-  resoluciones_milp: number;
-  gap_min: number;
+  metodo: Metodo | null; // null si no hubo ruta
+  optimo_verificado: boolean | null;
+  brecha_puntos: number | null; // solo si no es óptimo verificado
   itinerario: ItinerarioItem[];
-  tramos: Tramo[];
-  descartadas: Descartada[];
-  _request?: RouteRequest; // solo en los JSON de ejemplo
+  tramos: Tramo[]; // entrada → 1 → 2 → …
+  no_incluidas: NoIncluida[];
+  excluidas: Excluida[];
+  _request?: RouteRequest; // solo en los JSON de ejemplo (data/mock/op)
 }
 
 export type Modo = 'seleccion' | 'calculando' | 'resultado';
@@ -100,8 +137,11 @@ export type Modo = 'seleccion' | 'calculando' | 'resultado';
 export interface Acciones {
   fecha: (iso: string) => void;
   hora: (hhmm: string) => void;
-  toggle: (id: string) => void;
-  quitar: (id: string) => void;
+  perfil: (id: string) => void;
+  puntaje: (id: string, valor: number) => void;
+  restablecer: () => void;
+  /** Clic en un nodo del mapa: abre su zona en la lista y enfoca su control. */
+  foco: (id: string) => void;
   calcular: () => void;
   editar: () => void;
   hover: (id: string | null) => void;

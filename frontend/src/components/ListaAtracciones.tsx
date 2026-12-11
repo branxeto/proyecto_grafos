@@ -1,34 +1,57 @@
-/* Panel 2.1: selección (fecha · hora · zonas) y, en modo resultado,
-   "Atracciones seleccionadas" con el orden del recorrido y las descartadas.
+/* Panel 2.1: preferencias (fecha · hora · perfil · puntaje 0–10 por atracción, por zona)
+   y, en modo resultado, el orden del recorrido.
    Presentacional: todo el estado viene del Planificador. */
 import { useEffect, useRef, useState } from 'react';
 
 import * as L from '../lib/logic';
-import type { Acciones, Modo, Park, RouteRequest, RouteResponse } from '../types';
+import type {
+  Acciones,
+  Modo,
+  Park,
+  Perfiles,
+  Puntajes,
+  RouteRequest,
+  RouteResponse,
+} from '../types';
 
 interface Props {
   park: Park;
+  perfiles: Perfiles;
   fecha: string;
   hora: string;
-  seleccion: string[];
+  perfil: string;
+  ajustes: Puntajes;
+  puntajes: Puntajes; // efectivos (perfil + ajustes)
+  candidatas: Set<string>;
+  nInteres: number;
   modo: Modo;
   resultado: RouteResponse | null;
   solicitud: RouteRequest | null;
   mensajeHora: string;
   errorCalculo: string;
+  /** Pedido de foco desde el mapa (n cambia en cada clic). */
+  foco: { id: string; n: number } | null;
   acciones: Acciones;
 }
 
+const PERSONALIZADO = '__personalizado__';
+
 export default function ListaAtracciones({
   park,
+  perfiles,
   fecha,
   hora,
-  seleccion,
+  perfil,
+  ajustes,
+  puntajes,
+  candidatas,
+  nInteres,
   modo,
   resultado,
   solicitud,
   mensajeHora,
   errorCalculo,
+  foco,
   acciones,
 }: Props) {
   const [zonasAbiertas, setZonasAbiertas] = useState<Record<string, boolean>>({});
@@ -38,6 +61,7 @@ export default function ListaAtracciones({
 
   const enRes = modo === 'resultado' && !!resultado;
   const calc = modo === 'calculando';
+  const personalizado = L.hayAjustes(ajustes);
 
   /* Al cambiar de modo (selección ↔ resultado) el contenido vuelve al inicio. */
   useEffect(() => {
@@ -47,32 +71,41 @@ export default function ListaAtracciones({
     modoPrev.current = modo;
   }, [modo]);
 
+  const idx = L.indice(park);
+
+  /* Clic en un nodo del mapa: abre su zona y enfoca su control. */
+  useEffect(() => {
+    if (!foco) return;
+    const nodo = L.indice(park)[foco.id];
+    if (!nodo) return;
+    setZonasAbiertas((prev) => ({ ...prev, [nodo.zona]: true }));
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(`ro-p-${foco.id}`);
+      el?.scrollIntoView({ block: 'center', behavior: L.prefiereMenosMovimiento() ? 'auto' : 'smooth' });
+      (el as HTMLElement | null)?.focus({ preventScroll: true });
+    }, 30);
+    return () => window.clearTimeout(t);
+  }, [foco, park]);
+
   const f = L.buscarFecha(park, fecha);
   const v = L.validarHora(hora, f);
-  const idx = L.indice(park);
   const ent = L.entrada(park);
-  const n = seleccion.length;
+  const nombrePerfil = (id: string) => perfiles.perfiles.find((p) => p.id === id)?.nombre ?? id;
 
   const hover = (id: string) => ({
     onMouseEnter: () => acciones.hover(id),
     onMouseLeave: () => acciones.hover(null),
   });
 
-  const stale = enRes && !!solicitud && !L.mismaSeleccion(seleccion, solicitud.seleccion);
-
   let hint: string;
   let hintCls = 'ro-foot-hint';
   if (calc) hint = 'Calculando ruta óptima…';
-  else if (enRes) {
-    hint = stale ? 'Selección modificada · recalcula' : 'Edita la selección para cambiar fecha u hora';
-    if (stale) hintCls += ' is-warn';
-  } else if (!v.ok) hint = 'Revisa la hora de inicio';
-  else if (n === 0) hint = 'Marca al menos una atracción';
-  else hint = 'Orden de marcado = prioridad';
-
-  const descartadasVigentes = enRes
-    ? resultado!.descartadas.filter((d) => seleccion.indexOf(d.id) >= 0)
-    : [];
+  else if (enRes) hint = 'Edita las preferencias para recalcular';
+  else if (!v.ok) hint = 'Revisa la hora de inicio';
+  else if (nInteres === 0) {
+    hint = 'Todas en 0: sube el puntaje de alguna atracción';
+    hintCls += ' is-warn';
+  } else hint = 'Mayor puntaje = más prioridad en la ruta';
 
   return (
     <aside
@@ -82,7 +115,7 @@ export default function ListaAtracciones({
     >
       <div className="ro-panel-head">
         <h3 id="ro-list-title" className="ro-panel-title">
-          {enRes ? 'Atracciones seleccionadas' : 'Lista de atracciones'}
+          {enRes ? 'Tu recorrido' : 'Tus preferencias'}
         </h3>
       </div>
 
@@ -122,6 +155,7 @@ export default function ListaAtracciones({
                 <input
                   id="ro-hora"
                   type="time"
+                  step={L.PASO_MIN * 60}
                   className={v.ok && !mensajeHora ? 'ro-time' : 'ro-time is-bad'}
                   value={hora}
                   disabled={calc}
@@ -154,11 +188,59 @@ export default function ListaAtracciones({
               </div>
             </div>
 
+            <div className="ro-block">
+              <label className="ro-label" htmlFor="ro-perfil">
+                Perfil de visita
+              </label>
+              <div className="ro-perfil-row">
+                <select
+                  id="ro-perfil"
+                  className="ro-select"
+                  value={personalizado ? PERSONALIZADO : perfil}
+                  disabled={calc}
+                  onChange={(e) => {
+                    if (e.target.value !== PERSONALIZADO) acciones.perfil(e.target.value);
+                  }}
+                  aria-describedby="ro-perfil-nota"
+                >
+                  {perfiles.perfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                  {personalizado && (
+                    <option value={PERSONALIZADO} disabled>
+                      Personalizado
+                    </option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  className="ro-btn2"
+                  disabled={calc || !personalizado}
+                  onClick={acciones.restablecer}
+                >
+                  Restablecer perfil
+                </button>
+              </div>
+              <p id="ro-perfil-nota" className="ro-perfil-nota">
+                {personalizado
+                  ? `Basado en «${nombrePerfil(perfil)}» con ${L.plural(
+                      Object.keys(ajustes).length,
+                      'ajuste',
+                      'ajustes',
+                    )}.`
+                  : 'Cada perfil precarga un puntaje 0–10 por atracción; ajústalos abajo.'}
+              </p>
+            </div>
+
             {L.agrupar(park).map((g, gi) => {
               const expanded = Object.prototype.hasOwnProperty.call(zonasAbiertas, g.nombre)
                 ? zonasAbiertas[g.nombre]
                 : !movil;
-              const nz = g.nodos.filter((nd) => seleccion.indexOf(nd.id) >= 0).length;
+              const cand = g.nodos.filter((nd) => candidatas.has(nd.id));
+              const excl = g.nodos.filter((nd) => !candidatas.has(nd.id));
+              const nz = cand.filter((nd) => (puntajes[nd.id] ?? 0) > 0).length;
               const domId = `ro-zona-${gi}`;
               return (
                 <div className="ro-zona" key={g.nombre}>
@@ -174,13 +256,9 @@ export default function ListaAtracciones({
                     <span className="ro-zona-nombre">{g.nombre}</span>
                     <span
                       className={nz ? 'ro-zona-count has-sel' : 'ro-zona-count'}
-                      aria-label={
-                        nz
-                          ? `${nz} de ${g.nodos.length} seleccionadas`
-                          : `${g.nodos.length} atracciones`
-                      }
+                      aria-label={`${nz} de ${cand.length} con interés`}
                     >
-                      {nz ? `${nz}/${g.nodos.length}` : String(g.nodos.length)}
+                      {`${nz}/${cand.length}`}
                     </span>
                     <svg
                       className={expanded ? 'ro-chev' : 'ro-chev is-closed'}
@@ -197,32 +275,65 @@ export default function ListaAtracciones({
                   </button>
                   {expanded && (
                     <ul className="ro-rows" id={domId}>
-                      {g.nodos.map((nd) => {
-                        const i = seleccion.indexOf(nd.id);
-                        const on = i >= 0;
+                      {cand.map((nd) => {
+                        const p = puntajes[nd.id] ?? 0;
                         const esp = L.espera(nd, fecha);
-                        const est = L.esEstacion(nd);
+                        const ajustado = Object.prototype.hasOwnProperty.call(ajustes, nd.id);
+                        const h = hover(nd.id);
+                        const inputId = `ro-p-${nd.id}`;
+                        return (
+                          <li
+                            key={nd.id}
+                            className={`ro-prow${p === 0 ? ' is-cero' : ''}`}
+                            style={{ '--p': p / L.PUNTAJE_MAX } as React.CSSProperties}
+                            onMouseEnter={h.onMouseEnter}
+                            onMouseLeave={h.onMouseLeave}
+                          >
+                            <label className="ro-prow-name" htmlFor={inputId}>
+                              <span>{nd.nombre}</span>
+                              <span className="ro-prow-meta">
+                                {p === 0 ? (
+                                  <span className="ro-nomeint">No me interesa</span>
+                                ) : (
+                                  `Espera ${esp} min`
+                                )}
+                                {ajustado && <span className="ro-ajustado"> · ajustado</span>}
+                              </span>
+                            </label>
+                            <input
+                              id={inputId}
+                              type="range"
+                              className="ro-range"
+                              min={0}
+                              max={L.PUNTAJE_MAX}
+                              step={1}
+                              value={p}
+                              disabled={calc}
+                              aria-valuetext={p === 0 ? '0, no me interesa' : `${p} de 10`}
+                              onChange={(e) => acciones.puntaje(nd.id, Number(e.target.value))}
+                              onFocus={h.onMouseEnter}
+                              onBlur={h.onMouseLeave}
+                            />
+                            <output className="ro-pval" htmlFor={inputId} aria-hidden="true">
+                              {p}
+                            </output>
+                          </li>
+                        );
+                      })}
+                      {excl.map((nd) => {
+                        const motivo = L.motivoExclusion(nd);
+                        const est = motivo === 'estacion';
                         const h = hover(nd.id);
                         return (
-                          <li key={nd.id}>
-                            <label
-                              className={on ? 'ro-row is-on' : 'ro-row'}
-                              onMouseEnter={h.onMouseEnter}
-                              onMouseLeave={h.onMouseLeave}
-                            >
-                              <input
-                                type="checkbox"
-                                className="ro-check"
-                                checked={on}
-                                disabled={calc}
-                                onChange={() => acciones.toggle(nd.id)}
-                                onFocus={h.onMouseEnter}
-                                onBlur={h.onMouseLeave}
-                              />
-                              <span className="ro-box" aria-hidden="true">
-                                {on ? String(i + 1) : ''}
-                              </span>
-                              <span className="ro-row-name">
+                          <li
+                            key={nd.id}
+                            className="ro-prow is-excl"
+                            aria-disabled="true"
+                            onMouseEnter={h.onMouseEnter}
+                            onMouseLeave={h.onMouseLeave}
+                          >
+                            <span className="ro-prow-name">
+                              <span>
                                 {est && (
                                   <span
                                     className="ro-station"
@@ -230,18 +341,11 @@ export default function ListaAtracciones({
                                     aria-hidden="true"
                                   />
                                 )}
-                                <span>{nd.nombre}</span>
-                                <span className="ro-sr">
-                                  {(est ? ' (estación de tren)' : '') +
-                                    (on ? `, orden ${i + 1}` : '')}
-                                </span>
+                                {nd.nombre}
                               </span>
-                              {esp === null ? (
-                                <span className="ro-tag">Sin registro de espera</span>
-                              ) : (
-                                <span className="ro-wait">{esp} min</span>
-                              )}
-                            </label>
+                              <span className="ro-prow-meta">No disponible para la ruta</span>
+                            </span>
+                            <span className="ro-tag">{L.textoMotivo(motivo)}</span>
                           </li>
                         );
                       })}
@@ -258,11 +362,14 @@ export default function ListaAtracciones({
             <div className="ro-ctx">
               <span>
                 {solicitud
-                  ? `${L.fechaCorta(solicitud.fecha)} · inicio ${solicitud.hora_inicio}`
+                  ? `${L.fechaCorta(solicitud.fecha)} · inicio ${resultado!.hora_inicio} · ` +
+                    (solicitud.puntajes
+                      ? `Personalizado (${nombrePerfil(solicitud.perfil || L.PERFIL_DEFECTO)})`
+                      : nombrePerfil(solicitud.perfil || L.PERFIL_DEFECTO))
                   : ''}
               </span>
               <button type="button" className="ro-btn2" onClick={acciones.editar}>
-                Editar selección
+                Editar preferencias
               </button>
             </div>
             <div className="ro-block">
@@ -275,63 +382,37 @@ export default function ListaAtracciones({
                 <span className="ro-partida-hora">{L.horaSalida(resultado, solicitud)}</span>
               </div>
             </div>
-            <ol className="ro-res-list" aria-label="Orden del recorrido">
-              {resultado!.itinerario.map((it) => {
-                const h = hover(it.id);
-                return (
-                  <li
-                    className="ro-res-row"
-                    key={it.id}
-                    onMouseEnter={h.onMouseEnter}
-                    onMouseLeave={h.onMouseLeave}
-                  >
-                    <span className="ro-res-num" aria-hidden="true">
-                      {it.orden}
-                    </span>
-                    <span className="ro-res-name">
-                      <span className="ro-sr">{`Parada ${it.orden}: `}</span>
-                      {it.nombre}
-                      <span className="ro-res-zone">{idx[it.id] ? idx[it.id].zona : ''}</span>
-                    </span>
-                    <span className="ro-res-time">
-                      <span className="ro-sr">llegada </span>
-                      {it.llegada}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {descartadasVigentes.length > 0 && (
-              <>
-                <p className="ro-res-sec">{`Fuera de tiempo (${descartadasVigentes.length})`}</p>
-                <ul className="ro-res-list" aria-label="Atracciones fuera de tiempo">
-                  {descartadasVigentes.map((d) => {
-                    const h = hover(d.id);
-                    return (
-                      <li
-                        className="ro-desc-row"
-                        key={d.id}
-                        onMouseEnter={h.onMouseEnter}
-                        onMouseLeave={h.onMouseLeave}
-                      >
-                        <span className="ro-desc-dot" aria-hidden="true" />
-                        <span className="ro-desc-name">
-                          {d.nombre}
-                          <span className="ro-desc-tag">Fuera de tiempo</span>
+            {resultado!.itinerario.length > 0 ? (
+              <ol className="ro-res-list" aria-label="Orden del recorrido">
+                {resultado!.itinerario.map((it) => {
+                  const h = hover(it.id);
+                  return (
+                    <li
+                      className="ro-res-row"
+                      key={it.id}
+                      onMouseEnter={h.onMouseEnter}
+                      onMouseLeave={h.onMouseLeave}
+                    >
+                      <span className="ro-res-num" aria-hidden="true">
+                        {it.orden}
+                      </span>
+                      <span className="ro-res-name">
+                        <span className="ro-sr">{`Parada ${it.orden}: `}</span>
+                        {it.nombre}
+                        <span className="ro-res-zone">
+                          {(idx[it.id] ? idx[it.id].zona : '') + ` · puntaje ${it.puntaje}`}
                         </span>
-                        <button
-                          type="button"
-                          className="ro-quitar"
-                          aria-label={`Quitar ${d.nombre} de la selección`}
-                          onClick={() => acciones.quitar(d.id)}
-                        >
-                          Quitar
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
+                      </span>
+                      <span className="ro-res-time">
+                        <span className="ro-sr">llegada </span>
+                        {it.llegada}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="ro-note">{resultado!.mensaje}</p>
             )}
           </>
         )}
@@ -344,13 +425,17 @@ export default function ListaAtracciones({
       )}
       <div className="ro-panel-foot">
         <div>
-          <span className="ro-foot-n">{L.plural(n, 'seleccionada', 'seleccionadas')}</span>
+          <span className="ro-foot-n">
+            {enRes
+              ? `Puntaje ${resultado!.puntaje_total}`
+              : `${nInteres} de ${candidatas.size} con interés`}
+          </span>
           <span className={hintCls}>{hint}</span>
         </div>
         <button
           type="button"
           className="ro-btn"
-          disabled={calc || !v.ok || n === 0}
+          disabled={calc || !v.ok || enRes}
           aria-busy={calc}
           onClick={acciones.calcular}
         >

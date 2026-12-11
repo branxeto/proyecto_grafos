@@ -1,21 +1,26 @@
 /* =====================================================================
    lib/logic.ts — RutaLogic (port de design/claude-design-export/lib/logic.js)
    Lógica pura (sin DOM ni red): validación de hora, tiempo disponible,
-   orden de selección, esEstacion, formato y geometría de la ruta.
+   candidatas y puntajes del OP, esEstacion, formato y geometría de la ruta.
 
    Cambios respecto al prototipo, por el contrato corregido de la API:
      · horaSalida  = llegada del 1.er paso − caminata  (antes restaba también la espera,
                      porque `llegada` era en realidad el inicio del juego).
      · terminoEstimado = `salida` del último paso (antes llegada + duración).
      · esEstacion  = nodo.tipo === 'estacion' (antes heurística por nombre).
+   Fase 3b (OP con puntajes): la selección ordenada y la regla de descarte se reemplazan
+   por puntajes 0–10 por atracción (perfil + ajustes del usuario).
    ===================================================================== */
 import type {
   Arista,
-  Descartada,
   FechaHorario,
   ItinerarioItem,
+  Metodo,
+  MotivoExclusion,
   Nodo,
   Park,
+  Perfiles,
+  Puntajes,
   RouteRequest,
   RouteResponse,
   Zona,
@@ -61,8 +66,15 @@ export const ZONAS: Zona[] = [
   'Discoveryland',
 ];
 
-/** Duración fija por atracción en el modelo (route_*.json: duracion_min = 3). */
+/** Duración fija por atracción en el modelo (duracion_min = 3 en todas las paradas). */
 export const DURACION_MIN = 3;
+/** Paso del selector de minutos: coincide con el precálculo (cada 5 min). */
+export const PASO_MIN = 5;
+/** Rango de los puntajes P_i. */
+export const PUNTAJE_MAX = 10;
+export const PERFIL_DEFECTO = 'por_defecto';
+/** Tras esta espera, el estado Calculando muestra el texto de paciencia. */
+export const ESPERA_LENTA_MS = 3000;
 /** Encuadre del mapa: x,y de park.json están normalizadas a este viewBox. */
 export const MAPA_W = 737;
 export const MAPA_H = 757;
@@ -187,28 +199,76 @@ export function agrupar(park: Park): { nombre: Zona; nodos: Nodo[] }[] {
   }));
 }
 
-/* ---------- Orden de selección ---------- */
-/** Marca al final o desmarca (el orden es el índice + 1). */
-export function toggleSeleccion(sel: string[], id: string): string[] {
-  return sel.indexOf(id) >= 0 ? sel.filter((x) => x !== id) : sel.concat([id]);
+/* ---------- Candidatas y puntajes (OP) ---------- */
+/** Ids que el OP puede elegir en `fecha`: las candidatas del backend (perfiles.categorias)
+    con dato de espera ese día. Misma regla que api/candidatas.py. */
+export function candidatas(park: Park, perfiles: Perfiles, fecha: string): Set<string> {
+  return new Set(
+    park.nodos
+      .filter((n) => !n.es_entrada && perfiles.categorias[n.id] && espera(n, fecha) !== null)
+      .map((n) => n.id),
+  );
 }
 
-export function quitar(sel: string[], id: string): string[] {
-  return sel.filter((x) => x !== id);
+/** Motivo por el que un nodo (no entrada, no candidata) queda fuera del OP. */
+export function motivoExclusion(nodo: Nodo): MotivoExclusion {
+  return esEstacion(nodo) ? 'estacion' : 'sin_dato_espera';
 }
 
-export function mismoConjunto(a?: string[] | null, b?: string[] | null): boolean {
-  if (!a || !b || a.length !== b.length) return false;
-  const s = new Set(a);
-  return b.every((x) => s.has(x));
+export function textoMotivo(m: MotivoExclusion): string {
+  if (m === 'estacion') return 'Estación de tren';
+  if (m === 'sin_dato_espera') return 'Sin dato de espera ese día';
+  return 'No me interesa';
 }
 
-export function mismaSeleccion(a?: string[] | null, b?: string[] | null): boolean {
-  return !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
+/** Puntajes base del perfil (todas las candidatas posibles). */
+export function puntajesPerfil(perfiles: Perfiles | null, perfil: string): Puntajes {
+  return perfiles?.puntajes[perfil] || perfiles?.puntajes[PERFIL_DEFECTO] || {};
 }
 
-export function construirSolicitud(fecha: string, hora: string, seleccion: string[]): RouteRequest {
-  return { fecha, hora_inicio: hora, seleccion: seleccion.slice() };
+/** Puntajes efectivos = perfil sobrescrito por los ajustes del usuario. */
+export function puntajesEfectivos(base: Puntajes, ajustes: Puntajes): Puntajes {
+  return { ...base, ...ajustes };
+}
+
+/** Fija un ajuste; si vuelve al valor del perfil, deja de ser un ajuste. */
+export function ajustar(base: Puntajes, ajustes: Puntajes, id: string, valor: number): Puntajes {
+  const v = Math.max(0, Math.min(PUNTAJE_MAX, Math.round(valor)));
+  const out = { ...ajustes };
+  if (base[id] === v) delete out[id];
+  else out[id] = v;
+  return out;
+}
+
+export function hayAjustes(ajustes: Puntajes): boolean {
+  return Object.keys(ajustes).length > 0;
+}
+
+/** Cuerpo de POST /api/route: `puntajes` (solo las diferencias con el perfil) únicamente
+    si el usuario modificó algún valor. */
+export function construirSolicitud(
+  fecha: string,
+  hora: string,
+  perfil: string,
+  ajustes: Puntajes,
+): RouteRequest {
+  const req: RouteRequest = { fecha, hora_inicio: hora, perfil };
+  if (hayAjustes(ajustes)) req.puntajes = { ...ajustes };
+  return req;
+}
+
+export function mismaSolicitud(a: RouteRequest | null, b: RouteRequest | null): boolean {
+  if (!a || !b) return false;
+  const pa = a.puntajes || {};
+  const pb = b.puntajes || {};
+  const ka = Object.keys(pa);
+  return (
+    a.fecha === b.fecha &&
+    a.hora_inicio === b.hora_inicio &&
+    (a.perfil || PERFIL_DEFECTO) === (b.perfil || PERFIL_DEFECTO) &&
+    ka.length === Object.keys(pb).length &&
+    ka.every((k) => pa[k] === pb[k])
+  );
 }
 
 /* ---------- Resultado ---------- */
@@ -232,26 +292,33 @@ export function terminoEstimado(resultado: RouteResponse | null): string | null 
   return it[it.length - 1].salida;
 }
 
-/** "8 atracciones · 226 de 720 min · término estimado 13:46" */
+/** "Puntaje 42 · 8 atracciones · 59 de 60 min · término estimado 20:59" */
 export function resumen(resultado: RouteResponse): string {
-  const n = resultado.itinerario.length;
   const t = terminoEstimado(resultado);
   return (
-    plural(n, 'atracción', 'atracciones') +
+    `Puntaje ${resultado.puntaje_total} · ` +
+    plural(resultado.n_visitadas, 'atracción', 'atracciones') +
     ' · ' + resultado.tiempo_total_min + ' de ' + resultado.t_max_min + ' min' +
     (t ? ` · término estimado ${t}` : '')
   );
 }
 
-/** "6 atracciones superan el tiempo máximo: A, B, C. Quita otras o cambia la hora de inicio." */
-export function avisoDescartadas(descartadas: Descartada[]): string {
-  const n = descartadas.length;
-  if (!n) return '';
-  const nombres = descartadas.map((d) => d.nombre).join(', ');
-  return (
-    (n === 1 ? '1 atracción supera' : `${n} atracciones superan`) +
-    ' el tiempo máximo: ' + nombres + '. Quita otras o cambia la hora de inicio.'
-  );
+/** Etiqueta de calidad de la ruta según `metodo`. */
+export function etiquetaMetodo(
+  resultado: RouteResponse,
+): { texto: string; verificada: boolean } | null {
+  const m: Metodo | null = resultado.metodo;
+  if (m === 'precalculado' || m === 'milp') {
+    return { texto: 'Ruta óptima verificada', verificada: true };
+  }
+  if (m === 'milp_limite') {
+    return {
+      texto: `Ruta optimizada · a lo más ${resultado.brecha_puntos ?? '?'} puntos del óptimo`,
+      verificada: false,
+    };
+  }
+  if (m === 'voraz') return { texto: 'Ruta aproximada (heurística)', verificada: false };
+  return null;
 }
 
 /** id -> item del itinerario. */
@@ -261,9 +328,10 @@ export function paradas(resultado: RouteResponse | null): Record<string, Itinera
   return m;
 }
 
-export function descartadasIds(resultado: RouteResponse | null): Record<string, boolean> {
-  const m: Record<string, boolean> = {};
-  (resultado?.descartadas || []).forEach((d) => { m[d.id] = true; });
+/** id -> puntaje de las candidatas con puntaje > 0 que la ruta no incluye. */
+export function noIncluidas(resultado: RouteResponse | null): Record<string, number> {
+  const m: Record<string, number> = {};
+  (resultado?.no_incluidas || []).forEach((d) => { m[d.id] = d.puntaje; });
   return m;
 }
 
@@ -411,7 +479,7 @@ export function ahorroDatos(): boolean {
   }
 }
 
-/** Texto secundario del estado Calculando cuando la espera supera 4 s. */
+/** Texto secundario del estado Calculando cuando la espera supera 3 s. */
 export function textoCalculoLento(n: number): string {
-  return `Optimizando ${n} atracciones, puede tardar unos segundos…`;
+  return `Optimizando ${plural(n, 'atracción', 'atracciones')} · puede tardar hasta ~20 s`;
 }

@@ -4,11 +4,14 @@
    ruta del url() del póster), así que lo que el contrato nuevo necesita
    va aquí, separado y documentado.
 
-   Motivo: la tabla del itinerario pasó de 7 a 8 columnas (se separó
-   "Llegada" de "Subida", que antes venían confundidas en un solo campo).
-   En anchos estrechos components.css presenta cada fila como tarjeta con
-   `grid-template-columns: 28px repeat(5, …)`, dimensionado para 5 celdas
-   de datos; ahora son 6.
+   Motivo (Fase 3): la tabla del itinerario pasó de 7 a 8 columnas (se separó
+   "Llegada" de "Subida"). En anchos estrechos components.css presenta cada
+   fila como tarjeta con `grid-template-columns: 28px repeat(5, …)`,
+   dimensionado para 5 celdas de datos; ahora son 6 (7 con "Puntaje").
+
+   Fase 3b (OP con puntajes): selector de perfil, sliders 0–10 por atracción,
+   excluidas, intensidad del nodo según puntaje, etiqueta de método, contador
+   del cálculo y bloque "No incluidas". Solo tokens existentes.
    ===================================================================== */
 @container (max-width: 560px) {
   .ro-table tr {
@@ -19,6 +22,81 @@
   }
 }
 
-/* Estado Calculando: texto secundario tras 4 s de espera. */
+/* Estado Calculando: contador de segundos y texto secundario tras 3 s. */
 .ro-calc-txt { display: flex; flex-direction: column; gap: 2px; }
 .ro-calc-sub { font-size: 12px; font-weight: 400; color: var(--muted-2); white-space: normal; }
+.ro-calc-seg { font-variant-numeric: tabular-nums; color: var(--turquesa-claro); font-weight: 500; }
+
+/* ---------- Perfil ---------- */
+.ro-perfil-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ro-select {
+  flex: 1; min-width: 170px; height: 44px; box-sizing: border-box; padding: 0 36px 0 14px;
+  border-radius: 12px; border: 1px solid rgba(245, 239, 226, .2); color-scheme: dark;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f5efe2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center / 14px;
+  appearance: none; color: var(--cream); font-family: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer;
+}
+.ro-select:focus-visible { outline: 2px solid var(--turquesa); outline-offset: 2px; }
+.ro-select:disabled, .ro-btn2:disabled { cursor: not-allowed; opacity: .5; }
+.ro-btn2:disabled:hover { border-color: rgba(245, 239, 226, .3); background: transparent; }
+.ro-perfil-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+/* ---------- Fila con puntaje 0–10 ---------- */
+.ro-prow {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, 38%) 22px; align-items: center;
+  gap: 10px; padding: 8px 8px; border-radius: 10px;
+  background: rgba(200, 100, 59, calc(var(--p, 0) * .14));
+  transition: background-color .2s ease, opacity .2s ease;
+}
+.ro-prow:hover { box-shadow: inset 0 0 0 1px rgba(245, 239, 226, .08); }
+.ro-prow-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 14px; line-height: 1.3; color: var(--cream); cursor: pointer; }
+.ro-prow-name .ro-station { margin-right: 6px; vertical-align: -1px; }
+.ro-prow-meta { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ro-ajustado { color: var(--arena); }
+.ro-nomeint { color: var(--muted); font-style: italic; }
+.ro-pval { font-size: 14px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--cream); }
+.ro-prow.is-cero .ro-prow-name > span:first-child, .ro-prow.is-cero .ro-pval { opacity: .5; }
+.ro-prow.is-excl { grid-template-columns: minmax(0, 1fr) auto; opacity: .55; background: transparent; }
+.ro-prow.is-excl .ro-prow-name { cursor: default; }
+.ro-prow.is-excl:hover { box-shadow: none; }
+
+.ro-range { width: 100%; margin: 0; height: 22px; background: transparent; accent-color: var(--terracota); cursor: pointer; appearance: none; -webkit-appearance: none; }
+.ro-range:disabled { cursor: not-allowed; opacity: .5; }
+.ro-range:focus-visible { outline: 2px solid var(--turquesa); outline-offset: 2px; border-radius: 4px; }
+.ro-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--terracota) calc(var(--p, 0) * 100%), rgba(245, 239, 226, .16) calc(var(--p, 0) * 100%)); }
+.ro-range::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(245, 239, 226, .16); }
+.ro-range::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--terracota); }
+.ro-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--cream); border: 3px solid var(--terracota); box-sizing: border-box; }
+.ro-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--cream); border: 3px solid var(--terracota); box-sizing: border-box; }
+.ro-prow.is-cero .ro-range::-webkit-slider-thumb { border-color: rgba(245, 239, 226, .4); }
+.ro-prow.is-cero .ro-range::-moz-range-thumb { border-color: rgba(245, 239, 226, .4); }
+
+/* ---------- Mapa: intensidad terracota según puntaje (selección) ---------- */
+.ro-node.is-on.is-score .ro-node-dot {
+  width: calc(clamp(8px, 1.55cqw, 12px) + var(--p, 1) * (clamp(15px, 2.7cqw, 21px) - clamp(8px, 1.55cqw, 12px)));
+  height: calc(clamp(8px, 1.55cqw, 12px) + var(--p, 1) * (clamp(15px, 2.7cqw, 21px) - clamp(8px, 1.55cqw, 12px)));
+  background: color-mix(in srgb, var(--terracota) calc(25% + var(--p, 1) * 75%), var(--surface-2));
+  border-color: var(--terracota);
+}
+.ro-node.is-cero .ro-node-dot { opacity: .45; }
+.ro-node.is-excl .ro-node-dot { opacity: .3; }
+.ro-node.is-excl { cursor: default; }
+.ro-lg--p { width: 11px; height: 11px; border-color: var(--terracota); background: linear-gradient(90deg, rgba(200, 100, 59, .25), var(--terracota)); }
+
+/* ---------- Itinerario ---------- */
+.ro-sum-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.ro-metodo { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+.ro-metodo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ro-metodo.is-ok { color: var(--turquesa); border: 1px solid rgba(92, 198, 189, .45); background: rgba(92, 198, 189, .08); }
+.ro-metodo.is-aprox { color: var(--alerta); border: 1px solid rgba(224, 163, 58, .45); background: rgba(224, 163, 58, .08); white-space: normal; }
+.ro-table td.ro-td-puntaje { color: var(--arena); font-weight: 600; }
+.ro-noinc .ro-res-sec { margin-top: 0; }
+.ro-noinc .ro-desc-dot { width: 12px; height: 12px; margin: 0; }
+.ro-noinc-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 18px; }
+.ro-noinc-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; border-bottom: 1px solid rgba(245, 239, 226, .06); font-size: 13px; color: var(--muted-2); }
+.ro-noinc-name { min-width: 0; }
+.ro-noinc-p { flex: none; font-variant-numeric: tabular-nums; color: var(--alerta); font-weight: 600; }
+
+/* Tabla del OP en anchos estrechos: 7 celdas de datos (con "Puntaje") → 3 filas de 3. */
+@container (max-width: 560px) {
+  .ro-table--op td:first-child { grid-row: span 4; }
+}

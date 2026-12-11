@@ -1,52 +1,79 @@
-/* Planificador: dueño del estado (park · fecha · hora · selección · modo · resultado …).
-   Los demás componentes son presentacionales y reciben todo por props. */
+/* Planificador: dueño del estado (park · perfiles · fecha · hora · perfil · ajustes de
+   puntaje · modo · resultado …). Los demás componentes son presentacionales y reciben
+   todo por props. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ESCENARIOS, USAR_MOCKS, getPark, postRoute, type Escenario } from '../lib/api';
+import {
+  ESCENARIOS,
+  USAR_MOCKS,
+  getPark,
+  getPerfiles,
+  postRoute,
+  type Escenario,
+} from '../lib/api';
 import * as L from '../lib/logic';
-import type { Acciones, Modo, Park, RouteRequest, RouteResponse } from '../types';
+import type { Acciones, Modo, Park, Perfiles, Puntajes, RouteRequest, RouteResponse } from '../types';
 import Itinerario from './Itinerario';
 import ListaAtracciones from './ListaAtracciones';
 import MapaParque from './MapaParque';
 
 type EscenarioSel = 'auto' | Escenario;
 
-/** Tras esta espera, el estado Calculando muestra el texto secundario de paciencia. */
-const ESPERA_LENTA_MS = 4000;
+/** Estado del cálculo en curso: segundos transcurridos y, pasado ESPERA_LENTA_MS, el n.º
+    de atracciones en optimización (null antes). */
+export interface Progreso {
+  segundos: number;
+  lento: number | null;
+}
 
 export default function Planificador() {
   const [park, setPark] = useState<Park | null>(null);
+  const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
   const [errorCarga, setErrorCarga] = useState(false);
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
-  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [perfil, setPerfil] = useState(L.PERFIL_DEFECTO);
+  const [ajustes, setAjustes] = useState<Puntajes>({});
   const [modo, setModo] = useState<Modo>('seleccion');
   const [resultado, setResultado] = useState<RouteResponse | null>(null);
   const [solicitud, setSolicitud] = useState<RouteRequest | null>(null);
   const [mensajeHora, setMensajeHora] = useState('');
   const [errorCalculo, setErrorCalculo] = useState('');
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [focoId, setFocoId] = useState<{ id: string; n: number } | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const [escenario, setEscenario] = useState<EscenarioSel>('auto');
-  /* N.º de atracciones en optimización cuando la espera supera ESPERA_LENTA_MS; null si no. */
-  const [calculoLento, setCalculoLento] = useState<number | null>(null);
-  const temporizadorLento = useRef<number | undefined>(undefined);
+  const [progreso, setProgreso] = useState<Progreso | null>(null);
+  const reloj = useRef<number | undefined>(undefined);
 
   const [debug] = useState(() => L.debugActivo());
   const calculoId = useRef(0);
+
+  const base = useMemo(() => L.puntajesPerfil(perfiles, perfil), [perfiles, perfil]);
+  const puntajes = useMemo(() => L.puntajesEfectivos(base, ajustes), [base, ajustes]);
+  const candidatas = useMemo(
+    () => (park && perfiles ? L.candidatas(park, perfiles, fecha) : new Set<string>()),
+    [park, perfiles, fecha],
+  );
+  const nInteres = useMemo(
+    () => [...candidatas].filter((id) => (puntajes[id] ?? 0) > 0).length,
+    [candidatas, puntajes],
+  );
+
   /* Los callbacks leen el estado vigente sin recrearse en cada render. El efecto corre
      después de cada render, antes de cualquier interacción del usuario. */
-  const estado = useRef({ park, fecha, hora, seleccion, modo, escenario });
+  const estado = useRef({ park, fecha, hora, perfil, ajustes, base, modo, escenario, nInteres });
   useEffect(() => {
-    estado.current = { park, fecha, hora, seleccion, modo, escenario };
+    estado.current = { park, fecha, hora, perfil, ajustes, base, modo, escenario, nInteres };
   });
 
   useEffect(() => {
     let vivo = true;
-    getPark()
-      .then((p) => {
+    Promise.all([getPark(), getPerfiles()])
+      .then(([p, pf]) => {
         if (!vivo) return;
         setPark(p);
+        setPerfiles(pf);
         setFecha(p.fechas[0].fecha);
         setHora(p.fechas[0].apertura);
       })
@@ -58,13 +85,18 @@ export default function Planificador() {
     };
   }, []);
 
+  const pararReloj = () => {
+    window.clearInterval(reloj.current);
+    setProgreso(null);
+  };
+
   const calcular = useCallback(() => {
     const s = estado.current;
     if (!s.park || s.modo === 'calculando') return;
     const v = L.validarHora(s.hora, L.buscarFecha(s.park, s.fecha));
-    if (!v.ok || !s.seleccion.length) return;
+    if (!v.ok) return;
 
-    const req = L.construirSolicitud(s.fecha, s.hora, s.seleccion);
+    const req = L.construirSolicitud(s.fecha, s.hora, s.perfil, s.ajustes);
     const id = ++calculoId.current;
     const esc = USAR_MOCKS && debug && s.escenario !== 'auto' ? (s.escenario as Escenario) : undefined;
 
@@ -73,23 +105,23 @@ export default function Planificador() {
     setErrorCalculo('');
     setHoverId(null);
     setAnuncio('Calculando ruta óptima…');
-    setCalculoLento(null);
-    window.clearTimeout(temporizadorLento.current);
-    const n = req.seleccion.length;
-    temporizadorLento.current = window.setTimeout(() => {
-      if (id === calculoId.current) setCalculoLento(n);
-    }, ESPERA_LENTA_MS);
-    /* Sin timeout ni AbortController: el MILP puede tardar decenas de segundos. */
-    const terminar = () => {
-      window.clearTimeout(temporizadorLento.current);
-      setCalculoLento(null);
-    };
+
+    /* Contador de segundos; pasado ESPERA_LENTA_MS se añade el texto de paciencia. */
+    const t0 = performance.now();
+    const n = s.nInteres;
+    window.clearInterval(reloj.current);
+    setProgreso({ segundos: 0, lento: null });
+    reloj.current = window.setInterval(() => {
+      if (id !== calculoId.current) return;
+      const ms = performance.now() - t0;
+      setProgreso({ segundos: Math.floor(ms / 1000), lento: ms > L.ESPERA_LENTA_MS ? n : null });
+    }, 250);
 
     const minimo = new Promise((r) => setTimeout(r, L.ANIM.minCalculo * 1000));
     Promise.all([postRoute(req, esc), minimo])
       .then(([res]) => {
         if (id !== calculoId.current) return;
-        terminar();
+        pararReloj();
         if (res.estado === 'hora_invalida') {
           setModo('seleccion');
           setResultado(null);
@@ -101,12 +133,7 @@ export default function Planificador() {
         setModo('resultado');
         setResultado(res);
         setSolicitud(req);
-        setAnuncio(
-          res.estado === 'sin_tiempo'
-            ? res.mensaje
-            : `Ruta calculada: ${L.resumen(res)}.` +
-                (res.estado === 'parcial' ? ` ${L.avisoDescartadas(res.descartadas)}` : ''),
-        );
+        setAnuncio(res.estado === 'ok' ? `Ruta calculada: ${L.resumen(res)}.` : res.mensaje);
         if (L.esMovil()) {
           setTimeout(() => {
             document.getElementById('ro-mapa')?.scrollIntoView({
@@ -118,44 +145,56 @@ export default function Planificador() {
       })
       .catch((e: Error) => {
         if (id !== calculoId.current) return;
-        terminar();
+        pararReloj();
         setModo('seleccion');
         setErrorCalculo(e?.message || 'No se pudo calcular la ruta. Intenta de nuevo.');
         setAnuncio('No se pudo calcular la ruta.');
       });
   }, [debug]);
 
-  useEffect(() => () => window.clearTimeout(temporizadorLento.current), []);
+  useEffect(() => () => window.clearInterval(reloj.current), []);
 
-  const acciones = useMemo<Acciones>(
-    () => ({
+  const acciones = useMemo<Acciones>(() => {
+    const editable = () => estado.current.modo === 'seleccion';
+    return {
       fecha: (iso) => {
-        if (estado.current.modo !== 'seleccion') return;
+        if (!editable()) return;
         setFecha(iso);
         setMensajeHora('');
       },
       hora: (v) => {
-        if (estado.current.modo !== 'seleccion') return;
+        if (!editable()) return;
         setHora(v);
         setMensajeHora('');
       },
-      toggle: (id) => {
-        if (estado.current.modo !== 'seleccion') return;
-        setSeleccion((sel) => L.toggleSeleccion(sel, id));
+      perfil: (p) => {
+        if (!editable()) return;
+        setPerfil(p);
+        setAjustes({});
       },
-      quitar: (id) => setSeleccion((sel) => L.quitar(sel, id)),
+      puntaje: (id, valor) => {
+        if (!editable()) return;
+        setAjustes((a) => L.ajustar(estado.current.base, a, id, valor));
+      },
+      restablecer: () => {
+        if (!editable()) return;
+        setAjustes({});
+      },
+      foco: (id) => {
+        if (!editable()) return;
+        setFocoId((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+      },
       calcular,
       editar: () => {
         setModo('seleccion');
         setResultado(null);
         setSolicitud(null);
         setErrorCalculo('');
-        setAnuncio('Edición de la selección.');
+        setAnuncio('Edición de las preferencias.');
       },
       hover: (id) => setHoverId((prev) => (prev === id ? prev : id)),
-    }),
-    [calcular],
-  );
+    };
+  }, [calcular]);
 
   const hayResultado = modo === 'resultado' && !!resultado;
 
@@ -173,8 +212,8 @@ export default function Planificador() {
           </h2>
         </div>
         <p className="ro-plan-lead">
-          Elige fecha, hora y atracciones. El orden en que las marcas define la prioridad si el
-          tiempo no alcanza.
+          Elige fecha, hora y un perfil; ajusta cuánto te interesa cada atracción (0–10). El
+          algoritmo maximiza el puntaje total en el tiempo disponible.
         </p>
         {debug && USAR_MOCKS && (
           <div className="ro-debugbar" role="group" aria-label="Escenario de prueba">
@@ -196,10 +235,12 @@ export default function Planificador() {
 
       <p className="ro-sr" role="status" aria-live="polite">
         {anuncio}
-        {modo === 'calculando' && calculoLento !== null ? ` ${L.textoCalculoLento(calculoLento)}` : ''}
+        {modo === 'calculando' && progreso?.lento != null
+          ? ` ${L.textoCalculoLento(progreso.lento)}`
+          : ''}
       </p>
 
-      {!park && !errorCarga && (
+      {(!park || !perfiles) && !errorCarga && (
         <p className="ro-plan-state" role="status">
           Cargando datos del parque…
         </p>
@@ -210,39 +251,41 @@ export default function Planificador() {
         </p>
       )}
 
-      {park && (
+      {park && perfiles && (
         <div className="ro-plan-grid">
           <ListaAtracciones
             park={park}
+            perfiles={perfiles}
             fecha={fecha}
             hora={hora}
-            seleccion={seleccion}
+            perfil={perfil}
+            ajustes={ajustes}
+            puntajes={puntajes}
+            candidatas={candidatas}
+            nInteres={nInteres}
             modo={modo}
             resultado={resultado}
             solicitud={solicitud}
             mensajeHora={mensajeHora}
             errorCalculo={errorCalculo}
+            foco={focoId}
             acciones={acciones}
           />
           <div className="ro-plan-right">
             <MapaParque
               park={park}
               fecha={fecha}
-              seleccion={seleccion}
+              puntajes={puntajes}
+              candidatas={candidatas}
               modo={modo}
               resultado={resultado}
               hoverId={hoverId}
-              calculoLento={modo === 'calculando' ? calculoLento : null}
+              progreso={modo === 'calculando' ? progreso : null}
               debug={debug}
               acciones={acciones}
             />
             {hayResultado && (
-              <Itinerario
-                park={park}
-                resultado={resultado!}
-                solicitud={solicitud}
-                seleccion={seleccion}
-              />
+              <Itinerario park={park} perfiles={perfiles} resultado={resultado!} solicitud={solicitud} />
             )}
           </div>
         </div>

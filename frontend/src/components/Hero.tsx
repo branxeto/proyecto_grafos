@@ -120,7 +120,7 @@ export default function Hero() {
           <div className="ro-center">
             <h1 className="ro-h1">Más parque, menos fila.</h1>
             <p className="ro-sub">Disneyland Park · Marne-la-Vallée, Francia</p>
-            <p className="ro-desc">36 atracciones · 5 zonas · un algoritmo que ordena tu visita</p>
+            <p className="ro-desc">32 atracciones · 5 zonas · un algoritmo que optimiza tu visita</p>
             <a className="ro-circle" href="#planificador" aria-label="Ir al planificador">
               <svg
                 viewBox="0 0 24 24"
