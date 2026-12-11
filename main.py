@@ -3,263 +3,259 @@ import numpy as np
 import psycopg2
 from scipy.optimize import Bounds, LinearConstraint, milp
 
+DURACION_ESTANDAR_JUEGO = 3  # Minutos estándar arriba de cada atracción
+FIN_VIRTUAL = "FIN_VIRTUAL"
+
+def obtener_datos_parque(fecha_visita):
+    """Etapa 1: Extrae atracciones, filas del día y senderos adyacentes desde PostgreSQL."""
+    with psycopg2.connect(
+        dbname="parque_atracciones",
+        user="usuario",
+        password="usuario",
+        host="localhost",
+        port="5432",
+    ) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT a.id, a.nombre, a.entityType, COALESCE(te.tiempo_espera_minutos, 0)
+                FROM atracciones a
+                LEFT JOIN tiempos_espera te
+                    ON a.id = te.atraccion_id AND te.dia = %s
+                """,
+                (fecha_visita,),
+            )
+            atracciones = cur.fetchall()
+
+            cur.execute(
+                "SELECT atraccion_1_id, atraccion_2_id, tiempo_recorrer FROM conexiones_parques"
+            )
+            conexiones = cur.fetchall()
+
+    return atracciones, conexiones
+
+
+def calcular_distancias_peatonales(conexiones):
+    """Etapa 2: Construye el grafo peatonal y calcula caminatas mínimas entre todo par (Dijkstra)."""
+    grafo_peatonal = nx.Graph()
+    for origen, destino, minutos_caminata in conexiones:
+        grafo_peatonal.add_edge(origen, destino, weight=minutos_caminata)
+
+    distancias = dict(nx.all_pairs_dijkstra_path_length(grafo_peatonal))
+    return grafo_peatonal, distancias
+
+
+def construir_red_op(id_entrada, juegos, dist_caminata, tiempos_espera):
+    """
+    Etapa 3: Construye el grafo dirigido del OP.
+    Peso de cada arco (i, j) = caminata(i -> j) + espera(j) + duracion(j).
+    """
+    # Arco de seguridad Entrada -> Fin Virtual (costo 0) por si T_max no alcanza para ningún juego
+    costos_arco = {(id_entrada, FIN_VIRTUAL): 0}
+
+    for h in juegos:
+        # 1. Desde la entrada hacia el juego h
+        costos_arco[(id_entrada, h)] = (
+            dist_caminata[id_entrada][h] + tiempos_espera[h] + DURACION_ESTANDAR_JUEGO
+        )
+        # 2. Desde el juego h hacia el fin virtual (costo 0: camino abierto)
+        costos_arco[(h, FIN_VIRTUAL)] = 0
+
+        # 3. Desde el juego h hacia cualquier otro juego j alcanzable
+        for j in juegos:
+            if h != j and j in dist_caminata.get(h, {}):
+                costos_arco[(h, j)] = (
+                    dist_caminata[h][j] + tiempos_espera[j] + DURACION_ESTANDAR_JUEGO
+                )
+
+    return costos_arco
+
+
+def resolver_milp_op(id_entrada, juegos, costos_arco, puntajes, tiempo_max):
+    """Etapa 4: Formula y resuelve exactamente el Orienteering Problem usando SciPy/HiGHS."""
+    arcos = list(costos_arco.keys())
+    num_arcos = len(arcos)
+    num_juegos = len(juegos)
+    total_vars = num_arcos + 2 * num_juegos
+
+    # Traductor de nombres a posiciones del vector plano z = [x_ij ..., y_i ..., u_i ...]
+    idx_x = {arco: k for k, arco in enumerate(arcos)}
+    idx_y = {juego: num_arcos + k for k, juego in enumerate(juegos)}
+    idx_u = {juego: num_arcos + num_juegos + k for k, juego in enumerate(juegos)}
+
+    # --- FUNCIÓN OBJETIVO ---
+    # SciPy siempre MINIMIZA, por eso invertimos el signo de Z:
+    # min -sum(P_i * y_i) + epsilon * sum(t_ij * x_ij)
+    epsilon = 1.0 / (2.0 * tiempo_max)
+    c = np.zeros(total_vars)
+    for arco, costo_tiempo in costos_arco.items():
+        c[idx_x[arco]] = epsilon * costo_tiempo
+    for juego in juegos:
+        c[idx_y[juego]] = -float(puntajes[juego])
+
+    # --- DOMINIOS DE VARIABLES ---
+    # Por defecto todas son binarias en {0, 1} (x_ij e y_i). Ninguna y_i es obligatoria.
+    lb = np.zeros(total_vars)
+    ub = np.ones(total_vars)
+    integrality = np.ones(total_vars)  # 1 = entera, 0 = continua
+
+    # Excepción: variables auxiliares de orden MTZ (u_i) son continuas en [1, |A|]
+    for juego in juegos:
+        lb[idx_u[juego]] = 1.0
+        ub[idx_u[juego]] = float(num_juegos)
+        integrality[idx_u[juego]] = 0
+
+    # --- RESTRICCIONES (formato matricial: minimo <= A * z <= maximo) ---
+    filas_A, lhs_b, rhs_b = [], [], []
+
+    def agregar_restriccion(terminos, minimo, maximo):
+        """Agrega una ecuación lineal a partir de un dict {indice_variable: coeficiente}."""
+        fila = np.zeros(total_vars)        # 1. Crea una fila llena de ceros (una casilla por cada variable)
+        for indice, coef in terminos.items():  # 2. Recorre solo las variables que participan en esta ecuación
+            fila[indice] = coef            # 3. Coloca su coeficiente en la posición exacta de esa variable
+        filas_A.append(fila)               # 4. Guarda la fila lista en la matriz A
+        lhs_b.append(minimo)               # 5. Guarda su límite inferior
+        rhs_b.append(maximo)               # 6. Guarda su límite superior
+
+    # Restricción 1a: Salir de la entrada exactamente 1 vez (incluye arco directo a FIN_VIRTUAL)
+    salidas_entrada = {
+        idx_x[(id_entrada, j)]: 1.0
+        for j in juegos + [FIN_VIRTUAL]
+        if (id_entrada, j) in idx_x
+    }
+    agregar_restriccion(salidas_entrada, 1.0, 1.0)
+
+    # Restricción 1b: Llegar al fin virtual exactamente 1 vez
+    llegadas_fin = {
+        idx_x[(i, FIN_VIRTUAL)]: 1.0
+        for i in [id_entrada] + juegos
+        if (i, FIN_VIRTUAL) in idx_x
+    }
+    agregar_restriccion(llegadas_fin, 1.0, 1.0)
+
+    # Restricción 2: Conservación de flujo y unicidad (sum x_im = y_m y sum x_mj = y_m)
+    for m in juegos:
+        entrantes = {
+            idx_x[(i, m)]: 1.0 for i in [id_entrada] + juegos if (i, m) in idx_x
+        }
+        entrantes[idx_y[m]] = -1.0
+        agregar_restriccion(entrantes, 0.0, 0.0)
+
+        salientes = {
+            idx_x[(m, j)]: 1.0 for j in juegos + [FIN_VIRTUAL] if (m, j) in idx_x
+        }
+        salientes[idx_y[m]] = -1.0
+        agregar_restriccion(salientes, 0.0, 0.0)
+
+    # Restricción 3: Presupuesto máximo de tiempo (sum t_ij * x_ij <= T_max)
+    terminos_tiempo = {idx_x[arco]: costo for arco, costo in costos_arco.items()}
+    agregar_restriccion(terminos_tiempo, -np.inf, float(tiempo_max))
+
+    # Restricción 4: Eliminación de subtours MTZ (u_i - u_j + |A|*x_ij <= |A| - 1)
+    for i in juegos:
+        for j in juegos:
+            if i != j and (i, j) in idx_x:
+                agregar_restriccion(
+                    {
+                        idx_u[i]: 1.0,
+                        idx_u[j]: -1.0,
+                        idx_x[(i, j)]: float(num_juegos),
+                    },
+                    -np.inf,
+                    float(num_juegos - 1),
+                )
+
+    resultado = milp(
+        c=c,
+        integrality=integrality,
+        bounds=Bounds(lb, ub),
+        constraints=LinearConstraint(np.array(filas_A), lhs_b, rhs_b),
+    )
+    return resultado, idx_x, idx_y
+
 
 def resolver_recorrido_disney(
     fecha_visita,
     tiempo_max_minutos,
     id_entrada="0d9296c0-a76c-4578-b0f9-2ff4b4e385b5",
-    atracciones_prioritarias=None,
+    puntajes_interes=None,
     perfil_filtro=None,
 ):
-    if atracciones_prioritarias is None:
-        atracciones_prioritarias = []
+    """Función principal: coordina las 5 etapas y muestra el itinerario óptimo."""
+    puntajes_interes = puntajes_interes or {}
 
-    # ==========================================
-    # 1. CONEXIÓN A POSTGRESQL Y EXTRACCIÓN
-    # ==========================================
+    if tiempo_max_minutos <= 0:
+        print("El tiempo disponible debe ser mayor a 0 minutos.")
+        return
+
     try:
-        with psycopg2.connect(
-            dbname="parque_atracciones",
-            user="usuario",
-            password="usuario",
-            host="localhost",
-            port="5432",
-        ) as conn:
-            with conn.cursor() as cur:
-                query_atracciones = """
-                    SELECT a.id, a.nombre, a.entityType, COALESCE(te.tiempo_espera_minutos, 0)
-                    FROM atracciones a
-                    LEFT JOIN tiempos_espera te 
-                        ON a.id = te.atraccion_id AND te.dia = %s
-                """
-                cur.execute(query_atracciones, (fecha_visita,))
-                rows_atracciones = cur.fetchall()
-
-                cur.execute(
-                    "SELECT atraccion_1_id, atraccion_2_id, tiempo_recorrer FROM conexiones_parques"
-                )
-                rows_conexiones = cur.fetchall()
+        rows_atracciones, rows_conexiones = obtener_datos_parque(fecha_visita)
     except Exception as e:
         print(f"Error al conectar o consultar PostgreSQL: {e}")
         return
 
-    # ==========================================
-    # 2. CONSTRUCCIÓN DEL GRAFO PEATONAL
-    # ==========================================
-    G_caminos = nx.Graph()
-    for u, v, tiempo in rows_conexiones:
-        G_caminos.add_edge(u, v, weight=tiempo)
+    grafo_peatonal, dist_caminata = calcular_distancias_peatonales(rows_conexiones)
+    if id_entrada not in grafo_peatonal:
+        print(f"Error: El id_entrada '{id_entrada}' no tiene conexiones en la base de datos.")
+        return
 
-    # Respaldo automático si se pasó el otro ID de Main Street Station
-    if id_entrada not in G_caminos:
-        id_alternativo = "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5"
-        if id_alternativo in G_caminos:
-            id_entrada = id_alternativo
-        else:
-            print(f"Error: El id_entrada '{id_entrada}' no tiene conexiones en la base de datos.")
-            return
-
-    # Matriz de caminos más cortos entre todo par de atracciones (Dijkstra)
-    dist_caminata = dict(nx.all_pairs_dijkstra_path_length(G_caminos))
-
-    tiempos_espera = {}
-    nombres = {}
+    # Armar catálogo de atracciones candidatas (todo el parque entra con puntaje base 1)
+    nombres, tiempos_espera, puntajes = {}, {}, {}
     juegos_candidatos = []
-    DURACION_ESTANDAR_JUEGO = 3  # Minutos
 
     for id_atr, nombre, tipo, espera in rows_atracciones:
         nombres[id_atr] = nombre
         tiempos_espera[id_atr] = espera
-        if id_atr == id_entrada:
-            continue
 
-        # Solo considerar atracciones alcanzables desde la entrada
-        if id_atr not in dist_caminata.get(id_entrada, {}):
+        if id_atr == id_entrada or id_atr not in dist_caminata.get(id_entrada, {}):
             continue
 
         if perfil_filtro is None or tipo == perfil_filtro:
-            juegos_candidatos.append(id_atr)
-
-    for p in atracciones_prioritarias:
-        if p != id_entrada and p not in juegos_candidatos and p in dist_caminata.get(id_entrada, {}):
-            juegos_candidatos.append(p)
+            puntaje = int(puntajes_interes.get(id_atr, 1))
+            # Si el usuario explícitamente asigna 0, se omite; todo el resto entra con puntaje >= 1
+            if puntaje > 0:
+                juegos_candidatos.append(id_atr)
+                puntajes[id_atr] = puntaje
 
     if not juegos_candidatos:
         print("No hay atracciones candidatas conectadas para evaluar.")
         return
 
-    # ==========================================
-    # 3. CONSTRUCCIÓN DE LA RED DEL OP
-    # ==========================================
-    DUMMY_SINK = "FIN_VIRTUAL"
-    arcos_validos = []
-    t = {}
+    costos_arco = construir_red_op(id_entrada, juegos_candidatos, dist_caminata, tiempos_espera)
+    resultado, idx_x, idx_y = resolver_milp_op(
+        id_entrada, juegos_candidatos, costos_arco, puntajes, tiempo_max_minutos
+    )
 
-    # 1) Arcos: Entrada -> Juego candidato
-    for j in juegos_candidatos:
-        caminata = dist_caminata[id_entrada][j]
-        arcos_validos.append((id_entrada, j))
-        t[id_entrada, j] = caminata + tiempos_espera.get(j, 0) + DURACION_ESTANDAR_JUEGO
-
-    # 2) Arcos: Juego -> Fin Virtual (costo 0) y Juego i -> Juego j
-    for i in juegos_candidatos:
-        arcos_validos.append((i, DUMMY_SINK))
-        t[i, DUMMY_SINK] = 0
-
-        for j in juegos_candidatos:
-            if i != j and j in dist_caminata.get(i, {}):
-                caminata = dist_caminata[i][j]
-                arcos_validos.append((i, j))
-                t[i, j] = caminata + tiempos_espera.get(j, 0) + DURACION_ESTANDAR_JUEGO
-
-    # ==========================================
-    # 4. FORMULACIÓN EXACTA MILP (SciPy / HiGHS)
-    # ==========================================
-    num_arcos = len(arcos_validos)
-    num_juegos = len(juegos_candidatos)
-    total_vars = num_arcos + 2 * num_juegos
-
-    # Índices de variables en el vector de decisión z = [x_ij ..., y_i ..., u_i ...]
-    idx_x = {arco: k for k, arco in enumerate(arcos_validos)}
-    idx_y = {juego: num_arcos + k for k, juego in enumerate(juegos_candidatos)}
-    idx_u = {juego: num_arcos + num_juegos + k for k, juego in enumerate(juegos_candidatos)}
-
-    # Función Objetivo:
-    # Maximizar sum(y_i) - epsilon * sum(t_ij * x_ij)
-    # Equivalente en minimización: Minimizar -sum(y_i) + epsilon * sum(t_ij * x_ij)
-    epsilon = 1.0 / (2.0 * tiempo_max_minutos)
-    c = np.zeros(total_vars)
-
-    for arco in arcos_validos:
-        c[idx_x[arco]] = epsilon * t[arco]
-    for juego in juegos_candidatos:
-        c[idx_y[juego]] = -1.0
-
-    # Cotas y tipos de variables (1 = entera/binaria, 0 = continua)
-    lb = np.zeros(total_vars)
-    ub = np.ones(total_vars)
-    integrality = np.ones(total_vars)
-
-    # Restricción 3: Visitas obligatorias para atracciones prioritarias (y_p = 1)
-    for p in atracciones_prioritarias:
-        if p in idx_y:
-            lb[idx_y[p]] = 1.0
-            ub[idx_y[p]] = 1.0
-
-    # Variables MTZ u_i in [1, num_juegos]
-    for juego in juegos_candidatos:
-        lb[idx_u[juego]] = 1.0
-        ub[idx_u[juego]] = float(num_juegos)
-        integrality[idx_u[juego]] = 0
-
-    filas_A = []
-    lhs_b = []
-    rhs_b = []
-
-    # Restricción 1a: Salir de la entrada física exactamente una vez
-    fila = np.zeros(total_vars)
-    for j in juegos_candidatos:
-        if (id_entrada, j) in idx_x:
-            fila[idx_x[id_entrada, j]] = 1.0
-    filas_A.append(fila)
-    lhs_b.append(1.0)
-    rhs_b.append(1.0)
-
-    # Restricción 1b: Llegar al sumidero virtual exactamente una vez
-    fila = np.zeros(total_vars)
-    for i in juegos_candidatos:
-        if (i, DUMMY_SINK) in idx_x:
-            fila[idx_x[i, DUMMY_SINK]] = 1.0
-    filas_A.append(fila)
-    lhs_b.append(1.0)
-    rhs_b.append(1.0)
-
-    # Restricción 2: Conservación de flujo y unicidad (sum_i x_im - y_m = 0 y sum_j x_mj - y_m = 0)
-    for m in juegos_candidatos:
-        # Flujo entrante
-        fila_in = np.zeros(total_vars)
-        for i in [id_entrada] + juegos_candidatos:
-            if (i, m) in idx_x:
-                fila_in[idx_x[i, m]] = 1.0
-        fila_in[idx_y[m]] = -1.0
-        filas_A.append(fila_in)
-        lhs_b.append(0.0)
-        rhs_b.append(0.0)
-
-        # Flujo saliente
-        fila_out = np.zeros(total_vars)
-        for j in juegos_candidatos + [DUMMY_SINK]:
-            if (m, j) in idx_x:
-                fila_out[idx_x[m, j]] = 1.0
-        fila_out[idx_y[m]] = -1.0
-        filas_A.append(fila_out)
-        lhs_b.append(0.0)
-        rhs_b.append(0.0)
-
-    # Restricción 4: Presupuesto máximo de tiempo (sum t_ij * x_ij <= T_max)
-    fila_tiempo = np.zeros(total_vars)
-    for arco in arcos_validos:
-        fila_tiempo[idx_x[arco]] = t[arco]
-    filas_A.append(fila_tiempo)
-    lhs_b.append(-np.inf)
-    rhs_b.append(float(tiempo_max_minutos))
-
-    # Restricción 5: Eliminación de subtours MTZ (u_i - u_j + |A|*x_ij <= |A| - 1)
-    for i in juegos_candidatos:
-        for j in juegos_candidatos:
-            if i != j and (i, j) in idx_x:
-                fila_mtz = np.zeros(total_vars)
-                fila_mtz[idx_u[i]] = 1.0
-                fila_mtz[idx_u[j]] = -1.0
-                fila_mtz[idx_x[i, j]] = float(num_juegos)
-                filas_A.append(fila_mtz)
-                lhs_b.append(-np.inf)
-                rhs_b.append(float(num_juegos - 1))
-
-    # Resolver con el motor Branch-and-Cut HiGHS de SciPy
-    A_matrix = np.array(filas_A)
-    restricciones = LinearConstraint(A_matrix, lhs_b, rhs_b)
-    cotas = Bounds(lb, ub)
-
-    resultado = milp(c=c, integrality=integrality, bounds=cotas, constraints=restricciones)
-
-    # ==========================================
-    # 5. RECONSTRUCCIÓN DEL ITINERARIO ÓPTIMO
-    # ==========================================
     if not resultado.success:
         print(f"No se encontró solución factible: {resultado.message}")
         return
 
+    # Etapa 5: Reconstrucción del itinerario siguiendo los arcos activos (x_ij > 0.5)
     sol = resultado.x
-    arcos_activos = {
-        i: j for (i, j) in arcos_validos if sol[idx_x[i, j]] > 0.5
-    }
+    arcos_activos = {i: j for (i, j), k in idx_x.items() if sol[k] > 0.5}
 
     nodo_actual = id_entrada
     paso = 1
     tiempo_acumulado = 0
+    puntaje_total = 0
 
-    print(
-        f"\n=== ITINERARIO ÓPTIMO ({fecha_visita}) | Límite: {tiempo_max_minutos} min ==="
-    )
+    print(f"\n=== ITINERARIO ÓPTIMO ({fecha_visita}) | Límite: {tiempo_max_minutos} min ===")
     print(f"Punto de Partida: {nombres.get(id_entrada, id_entrada)}")
 
     while nodo_actual in arcos_activos:
         siguiente = arcos_activos[nodo_actual]
-        if siguiente == DUMMY_SINK:
+        if siguiente == FIN_VIRTUAL:
             break
 
         caminata = dist_caminata[nodo_actual][siguiente]
-        espera = tiempos_espera.get(siguiente, 0)
-        duracion = DURACION_ESTANDAR_JUEGO
-        tiempo_tramo = caminata + espera + duracion
+        espera = tiempos_espera[siguiente]
+        tiempo_tramo = caminata + espera + DURACION_ESTANDAR_JUEGO
         tiempo_acumulado += tiempo_tramo
+        puntaje_total += puntajes[siguiente]
 
-        print(f"\n{paso}. Ir a: {nombres.get(siguiente, siguiente)} ({siguiente})")
-        print(f"   - Caminata: {caminata} min")
-        print(f"   - Fila estimada: {espera} min")
-        print(f"   - Duración juego: {duracion} min")
-        print(f"   - Tiempo total acumulado: {tiempo_acumulado} min")
+        print(f"\n{paso}. Ir a: {nombres[siguiente]} (Interés: {puntajes[siguiente]})")
+        print(f"   - Caminata: {caminata} min | Fila: {espera} min | Juego: {DURACION_ESTANDAR_JUEGO} min")
+        print(f"   - Tiempo acumulado: {tiempo_acumulado} min")
 
         nodo_actual = siguiente
         paso += 1
@@ -267,6 +263,7 @@ def resolver_recorrido_disney(
     total_juegos = int(round(sum(sol[idx_y[i]] for i in juegos_candidatos)))
     print("\n" + "=" * 55)
     print(f"Total atracciones disfrutadas: {total_juegos}")
+    print(f"Puntaje total de interés obtenido: {puntaje_total}")
     print(f"Tiempo total utilizado: {tiempo_acumulado} / {tiempo_max_minutos} min")
 
 
