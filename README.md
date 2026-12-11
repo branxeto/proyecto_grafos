@@ -2,7 +2,8 @@
 
 Orienteering Problem (OP) formulado como MILP (SciPy `milp` / HiGHS, subtours MTZ,
 caminatas precalculadas con Dijkstra) sobre el grafo peatonal del parque, con una API
-FastAPI y una landing page React que calcula el recorrido óptimo.
+FastAPI y una landing page React que calcula el recorrido que maximiza la suma de
+puntajes (0–10 por atracción, según un perfil de visitante) dentro del horario del parque.
 
 ## Demo local
 
@@ -60,6 +61,7 @@ el proxy tampoco debería cortarla antes de 60 s.
 | Frontend (mocks, escenarios) | http://localhost:5173/?debug=1 |
 | API                 | http://localhost:8000/api/health      |
 | Datos del parque    | GET http://localhost:8000/api/park    |
+| Perfiles y puntajes | GET http://localhost:8000/api/perfiles |
 | Cálculo de ruta     | POST http://localhost:8000/api/route  |
 | Documentación API   | http://localhost:8000/docs            |
 
@@ -73,10 +75,66 @@ npm --prefix frontend run build      # tsc -b + vite build, sin errores de TypeS
 ## Estructura
 
 - `main.py` — modelo original (script). `api/optimizador.py` — mismo modelo, invocable.
-- `api/planificador.py` — regla de descarte por prefijos (preprocesamiento; no altera el MILP).
+- `api/formulaciones.py` — OP con puntajes P_i (F0–F3; producción usa F0 con `time_limit`).
+- `api/planificador.py` — `planificar_op`: flujo de producción (candidatas, `sin_tiempo`,
+  MILP con límite y respaldo voraz de `api/heuristica.py`).
+- `api/perfiles.py` — categorías de las 32 candidatas y puntajes de cada perfil.
 - `api/app.py` — endpoints FastAPI. `api/datos.py`, `api/config.py` — acceso a BD y constantes.
 - `frontend/` — landing page. `tests/` — pytest. `db/` — init + seed de Postgres.
+- `data/precalculo/` — rutas del perfil "por_defecto" cada 5 min (`scripts/precalcular_op.py`).
 - `data/osm/` — coordenadas OSM de referencia (ODbL).
+
+## Modo de uso: OP con puntajes
+
+En la página se elige **fecha** (2026-11-01 a 2026-11-05), **hora de inicio** y un
+**perfil**; opcionalmente se ajusta el puntaje (0–10) de cada atracción. La ruta parte y
+termina en la entrada (Disneyland Railroad Main Street Station), debe terminar antes del
+cierre y maximiza la suma de puntajes; una atracción con puntaje 0 se excluye.
+
+### Perfiles
+
+Cada perfil asigna un puntaje por categoría a las 32 atracciones candidatas
+(9 infantil, 19 familiar, 4 adrenalina). Las estaciones y las atracciones sin dato de
+espera no son candidatas.
+
+| Perfil (`id`) | infantil | familiar | adrenalina |
+|---|---|---|---|
+| Por defecto (`por_defecto`) | 5 | 5 | 5 |
+| Niño / adolescente (`nino_adolescente`) | 9 | 8 | 4 |
+| Joven (`joven`) | 2 | 5 | 10 |
+| Grupo familiar (`grupo_familiar`) | 8 | 9 | 3 |
+| Grupo de amigos (`grupo_amigos`) | 2 | 7 | 9 |
+
+### Cómo se responde `POST /api/route`
+
+1. **Precálculo**: perfil `por_defecto` sin `puntajes` → respuesta guardada en
+   `data/precalculo/` (óptimo exacto, sin límite de tiempo). La hora se redondea **hacia
+   arriba** al múltiplo de 5 min y el `mensaje` lo indica. Responde en < 1 s.
+2. **Caché** en memoria (256 entradas por instancia) por fecha, hora y puntajes efectivos.
+3. **Cálculo en vivo**: MILP (HiGHS) con límite de 20 s (`OP_TIME_LIMIT_S`). Si termina,
+   `metodo: "milp"` y `optimo_verificado: true`; si corta por tiempo, `"milp_limite"` con
+   `brecha_puntos` (cota de lo que falta al óptimo); si no hay solución factible,
+   respaldo `"voraz"`. Límite por IP: 1 cálculo a la vez y 30 por hora (→ 429).
+
+`estado`: `ok`, `hora_invalida` (fuera del horario), `sin_tiempo` (no cabe ninguna
+atracción antes del cierre) o `sin_candidatas` (todos los puntajes en 0). Enviar el campo
+viejo `seleccion`, ids desconocidos o puntajes fuera de 0–10 → 422.
+
+```bash
+URL=https://ruta-optima-udp.vercel.app      # o http://localhost:8000
+curl -s $URL/api/perfiles
+# Perfil por defecto (precalculado)
+curl -s -X POST $URL/api/route -H 'Content-Type: application/json' \
+  -d '{"fecha":"2026-11-01","hora_inicio":"10:00","perfil":"por_defecto"}'
+# Perfil con un puntaje sobrescrito (cálculo en vivo, hasta ~20 s)
+curl -s -X POST $URL/api/route -H 'Content-Type: application/json' \
+  -d '{"fecha":"2026-11-03","hora_inicio":"16:30","perfil":"joven",
+       "puntajes":{"<id-de-atraccion>":0}}'
+```
+
+La respuesta trae `itinerario` (con hora de llegada, espera y `puntaje` por parada),
+`tramos` de caminata, `puntaje_total`, `tiempo_total_min` / `t_max_min`, `no_incluidas`
+y `excluidas` (con `motivo`: `estacion`, `sin_dato_espera` o `puntaje_cero`).
 
 ## Despliegue
 
@@ -89,7 +147,8 @@ siempre al último deploy `--prod`.
 ```
 navegador ──HTTPS──▶ Vercel (un proyecto, región gru1 · São Paulo)
                       ├─ /api/*  → servicio "api": función Python 3.12, FastAPI api.app:app
-                      │             (maxDuration 60 s, ~197 MB con numpy/scipy)
+                      │             (maxDuration 60 s, ~71 MB comprimida con numpy/scipy
+                      │              y data/precalculo/)
                       │             └─ psycopg2 ──TLS──▶ Supabase Transaction pooler :6543
                       │                                  PostgreSQL 17 · sa-east-1 · rol ruta_api
                       └─ /*      → servicio "web": estáticos de Vite (frontend/dist)
@@ -101,12 +160,21 @@ navegador ──HTTPS──▶ Vercel (un proyecto, región gru1 · São Paulo)
   dominio, sin CORS. El servicio recibe la ruta original (`/api/route`).
 - Solo `api/app.py` se convierte en función: el entrypoint explícito evita que Vercel tome
   `main.py`, y con Services la carpeta `api/` no genera funciones por archivo.
-  `excludeFiles` deja fuera tests, diseño, datos, scripts, `db/`, `frontend/` y archivos
-  ocultos (`.env*`).
+  `excludeFiles` deja fuera tests, diseño, `data/mock/`, `data/osm/`, scripts, `db/`,
+  `frontend/` y archivos ocultos (`.env*`). **`data/precalculo/` sí entra** en la función
+  (≈ 8 MB de JSON; `api/config.py` lo busca en `<raíz>/data/precalculo`): sin él, el perfil
+  por defecto se calcularía en vivo.
+- Tiempos: el cálculo en vivo usa `OP_TIME_LIMIT_S` = 20 s (por defecto en `api/config.py`;
+  no hay variable en Vercel) y la función tiene `maxDuration` 60 s, así que siempre responde
+  antes del timeout del frontend (60 s). En gru1 el caso `joven` 2026-11-03 16:30 resuelve
+  óptimo en ~19 s.
 - `requirements.txt` tiene solo las dependencias de runtime; `.python-version` fija 3.12.
 - Cron diario (`crons` en la raíz de `vercel.json`): `GET /api/health` a las 12:00 UTC
-  (en Hobby, ±59 min). Ese endpoint consulta la BD, así Supabase free no se pausa por
-  inactividad.
+  (en Hobby, ±59 min). Ese endpoint consulta la BD para evitar la pausa de Supabase free
+  por inactividad. Ojo: Supabase llegó a pausarse pese al cron, y Hobby solo guarda
+  12 h de registros de peticiones, así que no se puede auditar el cron hacia atrás. Si la
+  API responde 500 en `/api/health`, revisar primero si el proyecto Supabase está pausado
+  (restaurarlo desde el dashboard).
 
 ### Variables
 
@@ -153,7 +221,19 @@ vercel link --project ruta-optima   # solo la primera vez en una copia nueva del
 vercel deploy                       # preview (protegido por Vercel Authentication)
 vercel deploy --prod                # producción → https://ruta-optima-udp.vercel.app
 vercel curl /api/health --deployment <url-del-preview>   # probar un preview protegido
+vercel curl /api/route --deployment <url-del-preview> -- -X POST \
+  -H 'Content-Type: application/json' -d '{"fecha":"2026-11-01","hora_inicio":"10:00"}'
+vercel inspect ruta-optima-udp.vercel.app   # qué deploy sirve el dominio (Aliases)
 ```
+
+Checklist de cada despliegue: `git status` limpio; `data/precalculo/` con 5 archivos
+(150 + 4×138 horas); `npm --prefix frontend run build` sin errores (usa la API real,
+`VITE_USE_MOCKS=false`); conteos `38|150|188` en Supabase; preview con `vercel deploy` y
+pruebas (health, park = 37 nodos, perfiles = 5, `por_defecto` → `precalculado`,
+`joven` → `milp`/`milp_limite`, `seleccion` → 422, 05:00 → `hora_invalida`); luego
+`vercel deploy --prod` y repetir contra el dominio.
+
+Último despliegue a producción: 2026-12-11, rama `feature/op-libre` (OP con puntajes).
 
 Build local para revisar la función (necesita `uv` y Python 3.12, por ejemplo
 `.venv/bin/pip install uv && .venv/bin/uv python install 3.12`):
