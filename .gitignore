@@ -20,3 +20,5 @@ frontend/dist/
 .claude/settings.local.json
 # Salida del benchmark del OP libre (scripts/benchmark_op.py | tee)
 reports/benchmark_op.log
+# Salida del experimento de puntajes (scripts/experimento_formulaciones.py | tee)
+reports/experimento_puntajes.log

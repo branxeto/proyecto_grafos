@@ -11,17 +11,19 @@
 - Objetivo actual: landing page demo (frontend + API) sobre estos datos.
 
 ## Invariantes (NO romper)
-1. NO modificar la formulación matemática de `main.py`: función objetivo
-   (max Σy − ε·Σt·x), restricciones de grado, conservación de flujo, presupuesto T_max,
-   MTZ, ni `DURACION_ESTANDAR_JUEGO = 3`. Solo se permite refactor para hacerlo invocable,
-   y únicamente cuando se pida explícitamente.
+1. `api/optimizador.py` (`resolver_op` = F0 con P_i = 1) es la referencia y no se modifica;
+   las variantes y los puntajes P_i viven en `api/formulaciones.py` y se validan contra
+   fuerza bruta (Held-Karp). El modelo NO tiene arco Entrada→FIN_VIRTUAL: el caso
+   "nada cabe" se detecta antes del solver (`sin_tiempo`). `main.py` y
+   `tests/_main_original.py` tampoco se modifican (referencia histórica).
 2. Los scrapers se ejecutan UNA sola vez. `scrapper` no tiene ON CONFLICT en conexiones
    (duplicaría filas) y `scrapper_time_wait` aborta por UNIQUE(atraccion_id, dia).
    Antes de ejecutarlos, las 3 tablas deben tener count = 0.
 3. Después de generar `db/02-seed.sql`, la única fuente de datos es el seed.
    No volver a consultar api.themeparks.wiki.
 4. Nunca ejecutar `docker compose down -v` sin un respaldo verificado del seed fuera del repo.
-5. No hacer `git push`. Los commits van solo en la rama `feature/landing`.
+5. No hacer `git push`. Los commits van solo en la rama `feature/op-libre`
+   (`feature/landing` queda como base, igual que la versión desplegada).
 
 ## Entorno local (Ubuntu 22.04 en WSL 2)
 - libcurl 7.81 no define CURL_WRITEFUNC_ERROR: compilar SIEMPRE con -DCURL_WRITEFUNC_ERROR=0.
@@ -45,6 +47,8 @@
 - `build/`: binarios compilados (ignorado por git).
 - `api/`: backend FastAPI.
   - `optimizador.py`: el modelo de `main.py` hecho invocable (formulación idéntica).
+  - `formulaciones.py`: EXPERIMENTO F0–F3 con puntajes P_i ∈ [0,10] (`resolver_op_variante`).
+    `time_limit` existe solo aquí (opcional) y en `scripts/experimento_formulaciones.py`.
   - `planificador.py`: regla de descarte por prefijos, cotas y certificado UB. Es
     PREPROCESAMIENTO alrededor del MILP: elige el prefijo S[:k*] que cabe y llama al modelo
     tal cual; no cambia objetivo ni restricciones.

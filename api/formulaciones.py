@@ -1,10 +1,19 @@
-"""EXPERIMENTO: formulaciones equivalentes del OP libre (F0–F3) para comparar rendimiento.
+"""EXPERIMENTO: formulaciones equivalentes del OP libre (F0–F3) para comparar rendimiento,
+con puntajes enteros P_i ∈ [0, 10] por atracción.
 
 No reemplaza a api/optimizador.py (invariante 1 de CLAUDE.md): `resolver_op` y
-`construir_instancia` quedan intactos y este módulo solo los usa como referencia. Todas las
-variantes resuelven el MISMO problema (mismo conjunto de rutas factibles, mismo óptimo de
-Σy) con la misma función objetivo lexicográfica (min −Σy + ε·Σt·x, ε = 1/(2·T_max)) y la
-misma llamada a scipy.optimize.milp, sin opciones (ni time_limit ni mip_rel_gap explícitos).
+`construir_instancia` quedan intactos y este módulo solo los usa como referencia
+(`resolver_op` = F0 con P_i = 1). Todas las variantes resuelven el MISMO problema (mismo
+conjunto de rutas factibles, mismo óptimo de Σ P·y) con la misma función objetivo
+lexicográfica (min −Σ P_i·y_i + ε·Σt·x, ε = 1/(2·T_max)) y la misma llamada a
+scipy.optimize.milp: sin opciones, salvo `time_limit` si se pide explícitamente (solo para
+medir calidad bajo límite; el valor por defecto es None = sin límite).
+
+Puntajes (`puntajes=None` ⇒ P_i = 1, comportamiento original): las candidatas con P = 0 se
+quitan ANTES de armar el modelo (`filtrar_por_puntaje`), conservando el orden. El caso
+"nada cabe" (ninguna candidata con t[e,j] ≤ T_max) se detecta antes del solver y se reporta
+como `sin_tiempo` en las cuatro variantes: el modelo no tiene arco Entrada→FIN_VIRTUAL, así
+que F0 sería infactible y el preprocesamiento de F1–F3 no dejaría candidatas.
 
 - F0: réplica exacta de `resolver_op` (control). Mismas matrices, fila a fila.
 - F1: F0 + preprocesamiento exacto (ver `preprocesar`) + cortes x_ij + x_ji ≤ 1.
@@ -25,6 +34,56 @@ from api.optimizador import DUMMY_SINK, Instancia, SinCandidatos
 
 VARIANTES = ("F0", "F1", "F2", "F3")
 MIP_REL_GAP_HIGHS = 1e-4  # valor por defecto de HiGHS (no se pasa como opción)
+PUNTAJE_MIN, PUNTAJE_MAX = 0, 10
+_HOLGURA = 1e-9  # evita descartar por ruido de coma flotante
+
+
+# ---------------------------------------------------------------------------
+# Puntajes
+# ---------------------------------------------------------------------------
+def validar_puntajes(inst: Instancia, puntajes):
+    """Comprueba que `puntajes` (dict id → int) cubra todas las candidatas de `inst` con
+    enteros en [0, 10]. Los ids que no son candidatas se ignoran. Lanza ValueError."""
+    if not isinstance(puntajes, dict):
+        raise ValueError(f"puntajes debe ser un dict id → int, no {type(puntajes).__name__}.")
+    faltan = [j for j in inst.juegos_candidatos if j not in puntajes]
+    if faltan:
+        raise ValueError(f"Faltan puntajes para {len(faltan)} candidatas: {faltan[:3]}…")
+    for j in inst.juegos_candidatos:
+        p = puntajes[j]
+        if isinstance(p, (bool, np.bool_)) or not isinstance(p, (int, np.integer)):
+            raise ValueError(f"Puntaje de {j} no es entero: {p!r}.")
+        if not PUNTAJE_MIN <= p <= PUNTAJE_MAX:
+            raise ValueError(f"Puntaje de {j} fuera de [{PUNTAJE_MIN}, {PUNTAJE_MAX}]: {p}.")
+
+
+def filtrar_por_puntaje(inst: Instancia, puntajes):
+    """Instancia sin las candidatas de puntaje 0 (ni sus arcos), conservando el orden de
+    `juegos_candidatos` y `arcos_validos`: es la misma que daría
+    `construir_instancia(candidatos=<las de puntaje > 0>)`, así que el orden de las filas del
+    modelo se mantiene. Supone `validar_puntajes` ya hecho."""
+    quedan = [j for j in inst.juegos_candidatos if puntajes[j] > 0]
+    if len(quedan) == len(inst.juegos_candidatos):
+        return inst
+    conjunto = set(quedan) | {inst.id_entrada, DUMMY_SINK}
+    arcos = [(i, j) for i, j in inst.arcos_validos if i in conjunto and j in conjunto]
+    return dataclasses.replace(
+        inst,
+        juegos_candidatos=quedan,
+        arcos_validos=arcos,
+        t={a: inst.t[a] for a in arcos},
+    )
+
+
+def nada_cabe(inst: Instancia, T_max):
+    """True si ninguna candidata se alcanza (y juega) dentro de T_max: t[e,j] > T_max ∀j.
+
+    Es exactamente el caso infactible de F0: si existe j con t[e,j] ≤ T_max, la ruta
+    e → j → FIN cumple todas las restricciones; si no, toda ruta usa algún e→j (1a) y
+    Σt ≥ t[e,j] > T_max (t ≥ 0). En F1–F3 es el caso en que `preprocesar` no deja candidatas.
+    """
+    e = inst.id_entrada
+    return all(inst.t[e, j] > T_max + _HOLGURA for j in inst.juegos_candidatos)
 
 
 # ---------------------------------------------------------------------------
@@ -57,7 +116,7 @@ def preprocesar(inst: Instancia, T_max):
     if negativas:
         raise ValueError(f"Esperas negativas: el preprocesamiento no sería exacto ({negativas}).")
 
-    holgura = 1e-9  # evita descartar por ruido de coma flotante
+    holgura = _HOLGURA
     quedan = [j for j in inst.juegos_candidatos if inst.t[e, j] <= T_max + holgura]
     if not quedan:
         raise SinCandidatos()
@@ -111,11 +170,22 @@ class Modelo:
     arcos_quitados: int = 0
 
 
-def armar_modelo(inst: Instancia, T_max, variante):
+def armar_modelo(inst: Instancia, T_max, variante, pesos=None):
     """Arma c, cotas, integralidad y A·z ∈ [lhs, rhs] de la variante pedida.
 
     Orden de filas (idéntico a resolver_op en F0): 1a, 1b, (entrante, saliente) por nodo,
     presupuesto, eliminación de subtours de la variante y, en F1–F3, los cortes de 2-ciclo.
+
+    Objetivo: min −Σ P_i·y_i + ε·Σ t_ij·x_ij, ε = 1/(2·T_max), con P_i = pesos[i]
+    (pesos=None ⇒ P_i = 1: c idéntico al de resolver_op).
+
+    Por qué sigue siendo lexicográfico (máx Σ P·y y, entre esas, mín Σt) con P_i enteros:
+    en toda solución factible 0 ≤ Σ t·x ≤ T_max (presupuesto), así que
+    0 ≤ ε·Σ t·x ≤ 1/2. Si dos soluciones tienen distinto Σ P·y, como los P_i son enteros
+    difieren en al menos 1, y el término de tiempo solo puede compensar a lo sumo 1/2 < 1:
+    la de mayor Σ P·y tiene objetivo estrictamente menor. Con igual Σ P·y, decide ε·Σt.
+    El gap relativo por defecto de HiGHS (1e-4·|obj|, |obj| ≤ 10·n + 1/2 ≈ 320) admite
+    ≈ 0,03 ≪ 1/2, de modo que Σ P·y de la solución aceptada sí es el óptimo exacto.
     """
     if variante not in VARIANTES:
         raise ValueError(f"Variante desconocida {variante!r}; opciones: {VARIANTES}.")
@@ -137,13 +207,13 @@ def armar_modelo(inst: Instancia, T_max, variante):
     idx_y = {juego: num_arcos + k for k, juego in enumerate(juegos_candidatos)}
     idx_aux = {juego: num_arcos + num_juegos + k for k, juego in enumerate(juegos_candidatos)}
 
-    # Función objetivo lexicográfica (igual que resolver_op)
+    # Función objetivo lexicográfica (igual que resolver_op con P_i = 1)
     epsilon = 1.0 / (2.0 * T_max)
     c = np.zeros(total_vars)
     for arco in arcos_validos:
         c[idx_x[arco]] = epsilon * t[arco]
     for juego in juegos_candidatos:
-        c[idx_y[juego]] = -1.0
+        c[idx_y[juego]] = -1.0 if pesos is None else -float(pesos[juego])
 
     lb = np.zeros(total_vars)
     ub = np.ones(total_vars)
@@ -322,42 +392,129 @@ def _mtz_tiempo(agregar, total_vars, inst, idx_x, idx_y, idx_a, T_max):
 @dataclass
 class ResultadoVariante:
     """Adaptador con la interfaz de ResultadoOP (`res`, `success`, `total_juegos`) más
-    `sol`: los valores de x sobre `inst.arcos_validos` ORIGINAL (0 en arcos eliminados), de
-    modo que `reconstruir_itinerario(inst, r.sol)` funciona igual que con resolver_op."""
+    `sol`: los valores de x sobre `inst.arcos_validos` ORIGINAL (0 en arcos eliminados por
+    puntaje 0 o por el preprocesamiento), de modo que `reconstruir_itinerario(inst, r.sol)`
+    funciona igual que con resolver_op.
+
+    `res` y `modelo` son None cuando no se llamó al solver (`sin_tiempo`, `sin_candidatas`).
+    `pesos` es el dict de puntajes usado (None ⇒ P_i = 1).
+    """
 
     variante: str
     res: object
     modelo: Modelo
     sol: object
     segundos_milp: float
+    pesos: dict = None
+    estado_previo: str = None  # "sin_tiempo" / "sin_candidatas" (sin solver)
+    time_limit: float = None
+
+    @property
+    def estado(self):
+        """optimo | limite | limite_sin_solucion | sin_tiempo | sin_candidatas |
+        infactible | otro."""
+        if self.estado_previo is not None:
+            return self.estado_previo
+        status = self.res.status
+        if status == 0:
+            return "optimo"
+        if status == 1:
+            return "limite" if self.tiene_solucion else "limite_sin_solucion"
+        if status == 2:
+            return "infactible"
+        return "otro"
 
     @property
     def success(self):
-        return bool(self.res.success)
+        return self.res is not None and bool(self.res.success)
+
+    @property
+    def tiene_solucion(self):
+        return self.res is not None and getattr(self.res, "x", None) is not None
+
+    @property
+    def optimo_verificado(self):
+        """El solver terminó con status óptimo (gap ≤ tolerancia por defecto de HiGHS)."""
+        return self.res is not None and self.res.status == 0
+
+    @property
+    def mip_gap(self):
+        return None if self.res is None else getattr(self.res, "mip_gap", None)
+
+    @property
+    def cota_dual(self):
+        """Cota dual del objetivo (minimización): −cota_dual acota Σ P·y desde arriba."""
+        return None if self.res is None else getattr(self.res, "mip_dual_bound", None)
+
+    def _y_redondeado(self):
+        if not self.tiene_solucion:
+            return {}
+        return {j: int(round(self.res.x[k])) for j, k in self.modelo.idx_y.items()}
 
     @property
     def total_juegos(self):
-        return int(round(sum(self.res.x[k] for k in self.modelo.idx_y.values())))
+        return sum(self._y_redondeado().values())
+
+    @property
+    def puntaje_total(self):
+        """Σ P_i·y_i de la solución (con P_i = 1 si no hay puntajes)."""
+        y = self._y_redondeado()
+        if self.pesos is None:
+            return sum(y.values())
+        return sum(int(self.pesos[j]) * v for j, v in y.items())
 
     @property
     def n_vars(self):
-        return int(self.modelo.A.shape[1])
+        return 0 if self.modelo is None else int(self.modelo.A.shape[1])
 
     @property
     def n_filas(self):
-        return int(self.modelo.A.shape[0])
+        return 0 if self.modelo is None else int(self.modelo.A.shape[0])
 
 
-def resolver_op_variante(inst: Instancia, T_max, variante):
-    """Arma la variante y la resuelve con la misma llamada a milp que resolver_op."""
-    modelo = armar_modelo(inst, T_max, variante)
+def resolver_op_variante(inst: Instancia, T_max, variante, puntajes=None, time_limit=None):
+    """Arma la variante y la resuelve con la misma llamada a milp que resolver_op.
+
+    - `puntajes`: dict id → int en [0, 10] para cada candidata (None ⇒ P_i = 1, con lo que
+      F0 es idéntica a resolver_op). Las de puntaje 0 se quitan antes de armar el modelo.
+    - `time_limit`: segundos para HiGHS (options={"time_limit": T}); None ⇒ milp sin
+      opciones, exactamente como resolver_op.
+    - "Nada cabe" se detecta antes del solver en todas las variantes → estado `sin_tiempo`;
+      si todos los puntajes son 0 → `sin_candidatas`.
+    """
+    if variante not in VARIANTES:
+        raise ValueError(f"Variante desconocida {variante!r}; opciones: {VARIANTES}.")
+
+    inst_modelo = inst
+    if puntajes is not None:
+        validar_puntajes(inst, puntajes)
+        inst_modelo = filtrar_por_puntaje(inst, puntajes)
+
+    def sin_solver(estado):
+        return ResultadoVariante(
+            variante=variante, res=None, modelo=None, sol=None, segundos_milp=0.0,
+            pesos=puntajes, estado_previo=estado, time_limit=time_limit,
+        )
+
+    if not inst_modelo.juegos_candidatos:
+        return sin_solver("sin_candidatas")
+    if nada_cabe(inst_modelo, T_max):
+        return sin_solver("sin_tiempo")
+
+    modelo = armar_modelo(inst_modelo, T_max, variante, pesos=puntajes)
 
     restricciones = LinearConstraint(modelo.A, modelo.lhs, modelo.rhs)
     cotas = Bounds(modelo.lb, modelo.ub)
     inicio = time.perf_counter()
-    resultado = milp(
-        c=modelo.c, integrality=modelo.integrality, bounds=cotas, constraints=restricciones
-    )
+    if time_limit is None:
+        resultado = milp(
+            c=modelo.c, integrality=modelo.integrality, bounds=cotas, constraints=restricciones
+        )
+    else:
+        resultado = milp(
+            c=modelo.c, integrality=modelo.integrality, bounds=cotas, constraints=restricciones,
+            options={"time_limit": float(time_limit)},
+        )
     segundos = time.perf_counter() - inicio
 
     sol = None
@@ -368,7 +525,8 @@ def resolver_op_variante(inst: Instancia, T_max, variante):
             sol[idx_original[arco]] = resultado.x[k]
 
     return ResultadoVariante(
-        variante=variante, res=resultado, modelo=modelo, sol=sol, segundos_milp=segundos
+        variante=variante, res=resultado, modelo=modelo, sol=sol, segundos_milp=segundos,
+        pesos=puntajes, time_limit=time_limit,
     )
 
 
@@ -376,8 +534,9 @@ def tolerancia_min(objetivo, T_max, rel_gap=MIP_REL_GAP_HIGHS):
     """Minutos en que puede diferir Σt·x de una solución aceptada por HiGHS respecto del
     óptimo: el gap relativo admite rel_gap·|obj| en el objetivo y cada minuto vale ε.
 
-    Con |obj| ≤ nº de candidatas (≈ 32) el gap es < 0,01 ≪ 1/2, así que Σy (n_visitadas)
-    sí es exacto: solo el desempate por tiempo queda sujeto a esta tolerancia.
+    Con |obj| ≤ 10·nº de candidatas (≈ 320 con puntajes; ≈ 32 con P_i = 1) el gap es
+    ≤ 0,03 ≪ 1/2, así que Σ P·y sí es exacto: solo el desempate por tiempo queda sujeto a
+    esta tolerancia.
     """
     epsilon = 1.0 / (2.0 * T_max)
     return rel_gap * max(abs(objetivo), 1.0) / epsilon
