@@ -1,8 +1,8 @@
 """Pruebas de api/candidatas.py (candidatas del OP libre).
 
 La parte pura no usa la BD; el resto necesita el contenedor PostgreSQL arriba (solo
-lectura). La comparación de GET /api/park usa la captura /tmp/park_antes.json, tomada antes
-de mover `_tipo` de api/app.py a api/candidatas.tipo_nodo.
+lectura). GET /api/park se compara contra tests/fixtures/park_snapshot.json (versionado),
+generado con el código previo a la Fase 3a: regresión permanente del contrato.
 """
 import json
 import os
@@ -15,7 +15,9 @@ from api.app import app, construir_park
 from api.candidatas import candidatas_op, candidatas_op_fecha, tipo_nodo
 from api.config import ID_ENTRADA
 
-PARK_ANTES = "/tmp/park_antes.json"
+PARK_ANTES = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "fixtures", "park_snapshot.json"
+)
 FECHAS = sorted(config.HORARIOS)
 
 
@@ -95,8 +97,6 @@ def test_candidatas_por_fecha(fecha):
 
 
 def test_park_identico_a_la_captura():
-    if not os.path.exists(PARK_ANTES):
-        pytest.skip(f"falta la captura de referencia {PARK_ANTES}")
     with open(PARK_ANTES, encoding="utf-8") as f:
         antes = json.load(f)
     construir_park.cache_clear()

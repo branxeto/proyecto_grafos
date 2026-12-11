@@ -22,3 +22,5 @@ frontend/dist/
 reports/benchmark_op.log
 # Salida del experimento de puntajes (scripts/experimento_formulaciones.py | tee)
 reports/experimento_puntajes.log
+# Salida del precálculo del perfil por defecto (scripts/precalcular_op.py | tee)
+reports/precalculo_op.log

@@ -39,6 +39,17 @@ ID_ENTRADA = "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5"  # Disneyland Railroad Main 
 DURACION_ESTANDAR_JUEGO = 3  # Minutos
 
 # ---------------------------------------------------------------------------
+# OP con puntajes (Fase 3a)
+#   - OP_TIME_LIMIT_S: límite de HiGHS en segundos para los cálculos EN VIVO de
+#     POST /api/route (factor CPU Vercel/local medido ≈ 2,25).
+#   - DIR_PRECALCULO: JSON del perfil "por_defecto" generados por scripts/precalcular_op.py.
+# ---------------------------------------------------------------------------
+OP_TIME_LIMIT_S = float(os.environ.get("OP_TIME_LIMIT_S", "20"))
+DIR_PRECALCULO = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "precalculo"
+)
+
+# ---------------------------------------------------------------------------
 # Horarios oficiales por fecha: fecha -> (apertura, cierre)
 # 2026-11-06 queda excluida (día incompleto en los datos).
 # ---------------------------------------------------------------------------

@@ -24,7 +24,7 @@
       "functions": {
         "api/app.py": {
           "maxDuration": 60,
-          "excludeFiles": "{.*/**,.env*,**/__pycache__/**,tests/**,design/**,data/**,reports/**,scripts/**,db/**,frontend/**,build/**,logs/**,main.py,*.cpp,scrapper*,*.md,docker-compose.yml,requirements-dev.txt}"
+          "excludeFiles": "{.*/**,.env*,**/__pycache__/**,tests/**,design/**,data/mock/**,data/osm/**,reports/**,scripts/**,db/**,frontend/**,build/**,logs/**,main.py,*.cpp,scrapper*,*.md,docker-compose.yml,requirements-dev.txt}"
         }
       }
     }

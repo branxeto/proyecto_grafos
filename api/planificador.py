@@ -1,4 +1,10 @@
-"""Regla de descarte por prefijos: PREPROCESAMIENTO alrededor del MILP, sin tocar el modelo.
+"""Planificador de rutas.
+
+- `planificar_op` (Fase 3a, al final del módulo): OP con puntajes P_i ∈ [0, 10] por perfil,
+  resuelto con F0 de api/formulaciones.py (POST /api/route).
+- `planificar` (histórico, se conserva con sus tests): selección manual por prefijos.
+
+Regla de descarte por prefijos: PREPROCESAMIENTO alrededor del MILP, sin tocar el modelo.
 
 El frontend manda la selección en orden de prioridad. Si la selección completa no cabe en
 T_max = cierre − hora_inicio, se conserva el PREFIJO más largo que sí cabe (S[:k*]) y el
@@ -56,9 +62,12 @@ from dataclasses import dataclass, field
 
 import networkx as nx
 
-from api import config, datos
+from api import config, datos, perfiles
+from api.candidatas import candidatas_op_fecha
 from api.config import DURACION_ESTANDAR_JUEGO as DURACION
 from api.config import ID_ENTRADA
+from api.formulaciones import nada_cabe, resolver_op_variante
+from api.heuristica import voraz_razon
 from api.optimizador import construir_instancia, reconstruir_itinerario, resolver_op
 
 MAX_SELECCION = 36
@@ -515,4 +524,211 @@ def planificar(fecha, hora_inicio, seleccion, usar_certificado_ub=True, traza=No
         itinerario=itinerario,
         tramos=tramos,
         descartadas=descartadas,
+    )
+
+
+# ===========================================================================
+# OP con puntajes (Fase 3a): POST /api/route
+# ===========================================================================
+NOMBRE_ENTRADA = "Disneyland Railroad Main Street Station"
+
+
+def _respuesta_op(estado, mensaje, fecha, hora_inicio, perfil, inicio, t_max=None, **campos):
+    """Respuesta de planificar_op con valores vacíos por defecto (estados sin solver)."""
+    respuesta = {
+        "estado": estado,
+        "mensaje": mensaje,
+        "fecha": fecha,
+        "hora_inicio": hora_inicio,
+        "perfil": perfil,
+        "t_max_min": t_max,
+        "tiempo_total_min": 0,
+        "puntaje_total": 0,
+        "n_candidatas": 0,
+        "n_visitadas": 0,
+        "calculo_ms": 0,
+        "metodo": None,
+        "optimo_verificado": None,
+        "brecha_puntos": None,
+        "itinerario": [],
+        "tramos": [],
+        "no_incluidas": [],
+        "excluidas": [],
+    }
+    respuesta.update(campos)
+    respuesta["calculo_ms"] = round((time.perf_counter() - inicio) * 1000)
+    return respuesta
+
+
+def cota_superior_puntaje(cota_dual):
+    """Cota superior entera de Σ P·y a partir de la cota dual L del MILP de F0.
+
+    El objetivo es min −Σ P_i·y_i + ε·Σ t·x con ε = 1/(2·T_max). En el óptimo (P*, T*) se
+    cumple T* ≤ T_max, luego ε·T* ≤ 1/2, y la cota dual de HiGHS (minimización) satisface
+
+        L ≤ −P* + ε·T* ≤ −P* + 1/2   ⇒   P* ≤ −L + 1/2   ⇒   P* ≤ ⌊−L + 1/2⌋,
+
+    la última por ser P* entero. Devuelve None si L no existe o no es finita.
+    """
+    if cota_dual is None or not math.isfinite(cota_dual):
+        return None
+    return math.floor(-cota_dual + 0.5)
+
+
+def planificar_op(fecha, hora_inicio, puntajes=None, perfil=None, time_limit=None):
+    """Ruta del OP con puntajes para (fecha, hora_inicio). Devuelve el dict del contrato de
+    POST /api/route.
+
+    - Puntajes: los de `perfil` (None ⇒ "por_defecto", todos 5) sobrescritos por
+      `puntajes` ({id: int}). Ids desconocidos o valores fuera de 0–10 / no enteros →
+      ValueError (la API responde 422).
+    - hora < apertura o ≥ cierre → "hora_invalida"; T_max = cierre − hora.
+    - Candidatas = candidatas_op_fecha(fecha) ∩ {P > 0}. Vacío → "sin_candidatas";
+      min_j t[e,j] > T_max → "sin_tiempo". Ninguno de los dos llama al solver.
+    - F0 con `time_limit` (None ⇒ sin límite). metodo:
+        "milp"        el solver certificó el óptimo (optimo_verificado = True);
+        "milp_limite" se cortó por tiempo con una solución entera (aproximada);
+        "voraz"       se cortó sin solución: ruta de heuristica.voraz_razon (aproximada).
+    - brecha_puntos (solo si no es óptimo verificado): ⌊−L + 1/2⌋ − puntaje_total, con L la
+      cota dual (ver cota_superior_puntaje). Si L no está disponible se usa la cota trivial
+      Σ P_j de las candidatas que caben solas (t[e,j] ≤ T_max).
+    """
+    inicio = time.perf_counter()
+    if fecha not in config.HORARIOS:
+        raise ErrorValidacion(
+            f"Fecha sin horario oficial: {fecha!r}. Disponibles: {sorted(config.HORARIOS)}."
+        )
+    minuto_inicio = hm(hora_inicio)
+    hora_norm = a_hora(minuto_inicio)
+    perfil = perfiles.PERFIL_DEFECTO if perfil is None else perfil
+    puntajes_todos = perfiles.combinar(perfil, puntajes)
+
+    apertura, cierre = config.HORARIOS[fecha]
+    if not (hm(apertura) <= minuto_inicio < hm(cierre)):
+        return _respuesta_op(
+            "hora_invalida",
+            f"La hora de inicio no es compatible con el horario del parque ({apertura}–{cierre}).",
+            fecha, hora_norm, perfil, inicio,
+        )
+    t_max = hm(cierre) - minuto_inicio
+
+    with datos.cursor() as cur:
+        rows = datos.cargar_atracciones(fecha, cur)
+        conexiones = datos.cargar_conexiones(cur)
+        ids, excluidas_base = candidatas_op_fecha(fecha, cur)
+
+    excluidas = [e for e in excluidas_base if e["nombre"] != NOMBRE_ENTRADA]
+    nombres = {r[0]: r[1] for r in rows}
+    puntajes_fecha = {i: puntajes_todos[i] for i in ids}
+    positivas = [i for i in ids if puntajes_fecha[i] > 0]
+    excluidas += [
+        {"id": i, "nombre": nombres[i], "motivo": "puntaje_cero"}
+        for i in ids if puntajes_fecha[i] == 0
+    ]
+
+    def no_incluidas(visitadas):
+        return [
+            {"id": i, "nombre": nombres[i], "puntaje": puntajes_fecha[i]}
+            for i in positivas if i not in visitadas
+        ]
+
+    comunes = dict(n_candidatas=len(positivas), excluidas=excluidas)
+    if not positivas:
+        return _respuesta_op(
+            "sin_candidatas", "Todas las atracciones tienen puntaje 0: no hay nada que visitar.",
+            fecha, hora_norm, perfil, inicio, t_max, **comunes,
+        )
+
+    inst = construir_instancia(rows, conexiones, candidatos=ids, prioritarias=())
+    inst_pos = construir_instancia(rows, conexiones, candidatos=positivas, prioritarias=())
+    if nada_cabe(inst_pos, t_max):
+        return _respuesta_op(
+            "sin_tiempo",
+            "El tiempo disponible no alcanza para ninguna atracción con puntaje mayor que 0.",
+            fecha, hora_norm, perfil, inicio, t_max,
+            no_incluidas=no_incluidas(set()), **comunes,
+        )
+
+    r = resolver_op_variante(inst, t_max, "F0", puntajes_fecha, time_limit)
+    if r.estado == "optimo":
+        metodo = "milp"
+        pasos = reconstruir_itinerario(inst, r.sol)
+    elif r.estado == "limite" and r.sol is not None:
+        metodo = "milp_limite"
+        pasos = reconstruir_itinerario(inst, r.sol)
+    else:
+        metodo = "voraz"
+        pasos = voraz_razon(inst_pos, puntajes_fecha, t_max)
+
+    itinerario = []
+    tramos = []
+    acumulado_previo = 0
+    for orden, paso in enumerate(pasos, start=1):
+        llegada = minuto_inicio + acumulado_previo + paso["caminata_min"]
+        inicio_juego = llegada + paso["espera_min"]
+        salida = inicio_juego + paso["duracion_min"]
+        itinerario.append(
+            {
+                "orden": orden,
+                "id": paso["id"],
+                "nombre": paso["nombre"],
+                "desde_id": paso["desde_id"],
+                "llegada": a_hora(llegada),
+                "inicio_juego": a_hora(inicio_juego),
+                "salida": a_hora(salida),
+                "caminata_min": paso["caminata_min"],
+                "espera_min": paso["espera_min"],
+                "duracion_min": paso["duracion_min"],
+                "acumulado_min": paso["acumulado_min"],
+                "sin_dato_espera": False,  # las candidatas siempre tienen dato de espera
+                "puntaje": puntajes_fecha[paso["id"]],
+            }
+        )
+        tramos.append(
+            {"desde": paso["desde_id"], "hacia": paso["id"], "minutos": paso["caminata_min"]}
+        )
+        acumulado_previo = paso["acumulado_min"]
+
+    puntaje_total = sum(p["puntaje"] for p in itinerario)
+    tiempo_total = pasos[-1]["acumulado_min"] if pasos else 0
+    optimo_verificado = metodo == "milp"
+
+    brecha = None
+    if not optimo_verificado:
+        cota = cota_superior_puntaje(r.cota_dual)
+        if cota is None:
+            e = inst_pos.id_entrada
+            cota = sum(puntajes_fecha[j] for j in positivas if inst_pos.t[e, j] <= t_max)
+        brecha = max(0, cota - puntaje_total)
+
+    n = len(itinerario)
+    limite = "sin límite" if time_limit is None else f"{time_limit:g} s"
+    if metodo == "milp":
+        mensaje = (
+            f"Ruta óptima: {n} atracciones, puntaje {puntaje_total}, "
+            f"{tiempo_total} de {t_max} min."
+        )
+    elif metodo == "milp_limite":
+        mensaje = (
+            f"Ruta aproximada (el solver alcanzó el límite, {limite}): {n} atracciones, "
+            f"puntaje {puntaje_total} (a lo más {brecha} puntos del óptimo)."
+        )
+    else:
+        mensaje = (
+            f"Ruta aproximada (heurística voraz; el solver no halló solución, {limite}): "
+            f"{n} atracciones, puntaje {puntaje_total}."
+        )
+
+    return _respuesta_op(
+        "ok", mensaje, fecha, hora_norm, perfil, inicio, t_max,
+        tiempo_total_min=tiempo_total,
+        puntaje_total=puntaje_total,
+        n_visitadas=n,
+        metodo=metodo,
+        optimo_verificado=optimo_verificado,
+        brecha_puntos=brecha,
+        itinerario=itinerario,
+        tramos=tramos,
+        no_incluidas=no_incluidas({p["id"] for p in itinerario}),
+        **comunes,
     )

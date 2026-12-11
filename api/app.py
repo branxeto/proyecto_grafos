@@ -1,19 +1,34 @@
-"""API HTTP de la demo: GET /api/health, GET /api/park y POST /api/route.
+"""API HTTP de la demo: GET /api/health, GET /api/park, GET /api/perfiles y POST /api/route.
 
-El contrato de datos es el de design/claude-design-export/README.md §3, más los campos
-añadidos en esta fase: `tipo` en los nodos y `inicio_juego`, `salida`, `sin_dato_espera`,
-`resoluciones_milp`, `gap_min` en la ruta.
+El contrato de GET /api/park es el de design/claude-design-export/README.md §3 más `tipo` en
+los nodos (regresión fija en tests/fixtures/park_snapshot.json).
+
+POST /api/route (Fase 3a) resuelve el OP con puntajes (api/planificador.planificar_op):
+  1. perfil "por_defecto" (o ausente) sin `puntajes` → respuesta PRECALCULADA de
+     data/precalculo (scripts/precalcular_op.py, F0 sin límite) con metodo "precalculado".
+     Los minutos se redondean HACIA ARRIBA al múltiplo de 5 (nunca hacia abajo: daría un
+     T_max mayor que el real) y el redondeo se indica en `mensaje`;
+  2. si no, caché en memoria (LRU de 256) por (fecha, hora, puntajes efectivos);
+  3. si no, cálculo EN VIVO con time_limit = config.OP_TIME_LIMIT_S, con un límite por IP
+     best-effort (1 cálculo concurrente y 30 por hora → 429). Solo cuentan los cálculos
+     en vivo.
+`seleccion` (contrato viejo) → 422.
 
 No se habilita CORS: el frontend consume la API a través del proxy de Vite.
 """
-import dataclasses
+import collections
+import copy
 import functools
-from typing import Literal, Optional
+import json
+import os
+import threading
+import time
+from typing import Any, Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from api import config, datos, planificador
+from api import config, datos, perfiles, planificador
 from api.candidatas import tipo_nodo
 
 app = FastAPI(
@@ -77,7 +92,12 @@ class Park(BaseModel):
 class RouteRequest(BaseModel):
     fecha: str = Field(..., examples=["2026-11-02"])
     hora_inicio: str = Field(..., examples=["10:00"])
-    seleccion: list[str] = Field(..., min_length=1, max_length=planificador.MAX_SELECCION)
+    perfil: Optional[str] = Field(None, examples=["joven"])
+    # Any (no int) para que 2.5 o true lleguen a la validación propia (422) en vez de que
+    # pydantic los convierta.
+    puntajes: Optional[dict[str, Any]] = None
+    # Contrato viejo: si viene, 422.
+    seleccion: Any = None
 
 
 class ItinerarioItem(BaseModel):
@@ -93,6 +113,7 @@ class ItinerarioItem(BaseModel):
     duracion_min: int
     acumulado_min: int
     sin_dato_espera: bool
+    puntaje: int
 
 
 class Tramo(BaseModel):
@@ -101,22 +122,48 @@ class Tramo(BaseModel):
     minutos: int
 
 
-class Descartada(BaseModel):
+class NoIncluida(BaseModel):
+    id: str
+    nombre: str
+    puntaje: int
+
+
+class Excluida(BaseModel):
+    id: str
+    nombre: str
+    motivo: Literal["estacion", "sin_dato_espera", "puntaje_cero"]
+
+
+class RouteResponse(BaseModel):
+    estado: Literal["ok", "sin_tiempo", "sin_candidatas", "hora_invalida"]
+    mensaje: str
+    fecha: str
+    hora_inicio: str
+    perfil: str
+    t_max_min: Optional[int]
+    tiempo_total_min: int
+    puntaje_total: int
+    n_candidatas: int
+    n_visitadas: int
+    calculo_ms: int
+    metodo: Optional[Literal["milp", "milp_limite", "voraz", "precalculado"]]
+    optimo_verificado: Optional[bool]
+    brecha_puntos: Optional[int]
+    itinerario: list[ItinerarioItem]
+    tramos: list[Tramo]
+    no_incluidas: list[NoIncluida]
+    excluidas: list[Excluida]
+
+
+class PerfilInfo(BaseModel):
     id: str
     nombre: str
 
 
-class RouteResponse(BaseModel):
-    estado: Literal["ok", "parcial", "sin_tiempo", "hora_invalida"]
-    mensaje: str
-    t_max_min: Optional[int]
-    tiempo_total_min: int
-    calculo_ms: int
-    resoluciones_milp: int
-    gap_min: int
-    itinerario: list[ItinerarioItem]
-    tramos: list[Tramo]
-    descartadas: list[Descartada]
+class Perfiles(BaseModel):
+    perfiles: list[PerfilInfo]
+    categorias: dict[str, Literal["infantil", "familiar", "adrenalina"]]
+    puntajes: dict[str, dict[str, int]]
 
 
 # ---------------------------------------------------------------------------
@@ -195,12 +242,188 @@ def park():
     return construir_park()
 
 
-@app.post("/api/route", response_model=RouteResponse)
-def route(peticion: RouteRequest):
-    try:
-        respuesta = planificador.planificar(
-            peticion.fecha, peticion.hora_inicio, peticion.seleccion
+@app.get("/api/perfiles", response_model=Perfiles)
+def obtener_perfiles():
+    return {
+        "perfiles": [{"id": k, "nombre": v["nombre"]} for k, v in perfiles.PERFILES.items()],
+        "categorias": dict(perfiles.CATEGORIAS),
+        "puntajes": {k: perfiles.puntajes_base(k) for k in perfiles.PERFILES},
+    }
+
+
+# ---------------------------------------------------------------------------
+# POST /api/route: precálculo, caché y límite por IP
+# ---------------------------------------------------------------------------
+PASO_PRECALCULO_MIN = 5
+MAX_CACHE = 256
+LIMITE_CONCURRENTE = 1
+LIMITE_POR_HORA = 30
+VENTANA_S = 3600
+
+
+@functools.lru_cache(maxsize=16)
+def cargar_precalculo(directorio, fecha):
+    """`resultados` de op_por_defecto_<fecha>.json ({"HH:MM": respuesta}); {} si no existe.
+    Se lee una vez por proceso."""
+    ruta = os.path.join(directorio, f"op_por_defecto_{fecha}.json")
+    if not os.path.exists(ruta):
+        return {}
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f).get("resultados", {})
+
+
+def respuesta_precalculada(guardada, hora_pedida, hora_clave, inicio):
+    """Copia de la respuesta precalculada con metodo "precalculado". Si la hora se redondeó
+    hacia arriba, `hora_inicio` es la redondeada (el itinerario está calculado desde ella) y
+    `mensaje` lo indica."""
+    respuesta = copy.deepcopy(guardada)
+    respuesta["metodo"] = "precalculado"
+    respuesta["hora_inicio"] = hora_clave
+    if hora_clave != hora_pedida:
+        respuesta["mensaje"] += (
+            f" Hora de inicio redondeada hacia arriba de {hora_pedida} a {hora_clave} "
+            "(rutas precalculadas cada 5 min)."
         )
-    except planificador.ErrorValidacion as e:
-        raise HTTPException(status_code=422, detail=e.detalle)
-    return dataclasses.asdict(respuesta)
+    respuesta["calculo_ms"] = round((time.perf_counter() - inicio) * 1000)
+    return respuesta
+
+
+class CacheLRU:
+    """Caché en memoria por proceso, con tope de entradas y acceso seguro entre hilos."""
+
+    def __init__(self, maximo):
+        self.maximo = maximo
+        self._datos = collections.OrderedDict()
+        self._lock = threading.Lock()
+
+    def obtener(self, clave):
+        with self._lock:
+            if clave not in self._datos:
+                return None
+            self._datos.move_to_end(clave)
+            return copy.deepcopy(self._datos[clave])
+
+    def guardar(self, clave, valor):
+        with self._lock:
+            self._datos[clave] = copy.deepcopy(valor)
+            self._datos.move_to_end(clave)
+            while len(self._datos) > self.maximo:
+                self._datos.popitem(last=False)
+
+    def limpiar(self):
+        with self._lock:
+            self._datos.clear()
+
+    def __len__(self):
+        return len(self._datos)
+
+
+class LimitadorIP:
+    """Límite best-effort por IP y por proceso: LIMITE_CONCURRENTE cálculos a la vez y
+    LIMITE_POR_HORA en una ventana deslizante de VENTANA_S segundos."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.en_curso = collections.Counter()
+        self.historial = collections.defaultdict(collections.deque)
+
+    def entrar(self, ip):
+        ahora = time.monotonic()
+        with self._lock:
+            marcas = self.historial[ip]
+            while marcas and ahora - marcas[0] >= VENTANA_S:
+                marcas.popleft()
+            if self.en_curso[ip] >= LIMITE_CONCURRENTE or len(marcas) >= LIMITE_POR_HORA:
+                return False
+            self.en_curso[ip] += 1
+            marcas.append(ahora)
+            return True
+
+    def salir(self, ip):
+        with self._lock:
+            self.en_curso[ip] -= 1
+            if self.en_curso[ip] <= 0:
+                del self.en_curso[ip]
+
+    def reiniciar(self):
+        with self._lock:
+            self.en_curso.clear()
+            self.historial.clear()
+
+
+CACHE_RUTAS = CacheLRU(MAX_CACHE)
+LIMITADOR = LimitadorIP()
+
+
+def _ip_cliente(request):
+    reenviada = request.headers.get("x-forwarded-for", "")
+    if reenviada.strip():
+        return reenviada.split(",")[0].strip()
+    return request.client.host if request.client else "desconocida"
+
+
+@app.post("/api/route", response_model=RouteResponse)
+def route(peticion: RouteRequest, request: Request):
+    inicio = time.perf_counter()
+    if "seleccion" in peticion.model_fields_set:
+        raise HTTPException(
+            status_code=422, detail="La selección manual fue reemplazada por puntajes."
+        )
+    try:
+        perfil = peticion.perfil or perfiles.PERFIL_DEFECTO
+        efectivos = perfiles.combinar(perfil, peticion.puntajes)
+        if peticion.fecha not in config.HORARIOS:
+            raise planificador.ErrorValidacion(
+                f"Fecha sin horario oficial: {peticion.fecha!r}. "
+                f"Disponibles: {sorted(config.HORARIOS)}."
+            )
+        minuto = planificador.hm(peticion.hora_inicio)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    fecha = peticion.fecha
+    hora = planificador.a_hora(minuto)
+    apertura, cierre = config.HORARIOS[fecha]
+    en_horario = planificador.hm(apertura) <= minuto < planificador.hm(cierre)
+
+    # 1) Precálculo del perfil por defecto sin puntajes personalizados. Redondeo hacia
+    #    arriba; si llega al cierre no hay clave y se calcula en vivo.
+    if en_horario and perfil == perfiles.PERFIL_DEFECTO and not peticion.puntajes:
+        paso = PASO_PRECALCULO_MIN
+        clave = planificador.a_hora(-(-minuto // paso) * paso)
+        guardada = cargar_precalculo(config.DIR_PRECALCULO, fecha).get(clave)
+        if guardada is not None:
+            return respuesta_precalculada(guardada, hora, clave, inicio)
+
+    # 2) Caché en memoria (la clave usa los puntajes efectivos, no el nombre del perfil).
+    clave_cache = (fecha, hora, tuple(sorted(efectivos.items())))
+    previa = CACHE_RUTAS.obtener(clave_cache)
+    if previa is not None:
+        previa["perfil"] = perfil
+        previa["calculo_ms"] = round((time.perf_counter() - inicio) * 1000)
+        return previa
+
+    # Fuera de horario no hay BD ni solver: no cuenta para el límite.
+    if not en_horario:
+        return planificador.planificar_op(fecha, hora, efectivos, perfil)
+
+    # 3) Cálculo en vivo con límite por IP.
+    ip = _ip_cliente(request)
+    if not LIMITADOR.entrar(ip):
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Demasiadas solicitudes de cálculo desde esta IP "
+                f"(máx. {LIMITE_CONCURRENTE} a la vez y {LIMITE_POR_HORA} por hora)."
+            ),
+        )
+    try:
+        respuesta = planificador.planificar_op(
+            fecha, hora, efectivos, perfil, time_limit=config.OP_TIME_LIMIT_S
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    finally:
+        LIMITADOR.salir(ip)
+    CACHE_RUTAS.guardar(clave_cache, respuesta)
+    return respuesta

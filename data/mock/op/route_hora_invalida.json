@@ -1,0 +1,24 @@
+{
+  "estado": "hora_invalida",
+  "mensaje": "La hora de inicio no es compatible con el horario del parque (09:30–22:00).",
+  "fecha": "2026-11-01",
+  "hora_inicio": "05:00",
+  "perfil": "por_defecto",
+  "t_max_min": null,
+  "tiempo_total_min": 0,
+  "puntaje_total": 0,
+  "n_candidatas": 0,
+  "n_visitadas": 0,
+  "calculo_ms": 0,
+  "metodo": null,
+  "optimo_verificado": null,
+  "brecha_puntos": null,
+  "itinerario": [],
+  "tramos": [],
+  "no_incluidas": [],
+  "excluidas": [],
+  "_request": {
+    "fecha": "2026-11-01",
+    "hora_inicio": "05:00"
+  }
+}

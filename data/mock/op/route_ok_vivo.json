@@ -1,0 +1,329 @@
+{
+  "estado": "ok",
+  "mensaje": "Ruta óptima: 8 atracciones, puntaje 42, 59 de 60 min.",
+  "fecha": "2026-11-03",
+  "hora_inicio": "20:00",
+  "perfil": "joven",
+  "t_max_min": 60,
+  "tiempo_total_min": 59,
+  "puntaje_total": 42,
+  "n_candidatas": 31,
+  "n_visitadas": 8,
+  "calculo_ms": 2337,
+  "metodo": "milp",
+  "optimo_verificado": true,
+  "brecha_puntos": null,
+  "itinerario": [
+    {
+      "orden": 1,
+      "id": "6bb88973-80d0-45cf-bffe-433f1c551362",
+      "nombre": "Horse-Drawn Streetcars",
+      "desde_id": "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5",
+      "llegada": "20:01",
+      "inicio_juego": "20:01",
+      "salida": "20:04",
+      "caminata_min": 1,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 4,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    },
+    {
+      "orden": 2,
+      "id": "83fa9e7f-4a25-4bee-8e61-4fb8c59cd350",
+      "nombre": "La Tanière du Dragon",
+      "desde_id": "6bb88973-80d0-45cf-bffe-433f1c551362",
+      "llegada": "20:10",
+      "inicio_juego": "20:10",
+      "salida": "20:13",
+      "caminata_min": 6,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 13,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    },
+    {
+      "orden": 3,
+      "id": "38bafc85-cb48-488e-aa68-3e2d01ae6a10",
+      "nombre": "La Galerie de la Belle au Bois Dormant",
+      "desde_id": "83fa9e7f-4a25-4bee-8e61-4fb8c59cd350",
+      "llegada": "20:14",
+      "inicio_juego": "20:14",
+      "salida": "20:17",
+      "caminata_min": 1,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 17,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    },
+    {
+      "orden": 4,
+      "id": "a970c245-4924-48bd-bced-efc14850b116",
+      "nombre": "Mickey’s PhilharMagic",
+      "desde_id": "38bafc85-cb48-488e-aa68-3e2d01ae6a10",
+      "llegada": "20:23",
+      "inicio_juego": "20:23",
+      "salida": "20:26",
+      "caminata_min": 6,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 26,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    },
+    {
+      "orden": 5,
+      "id": "5d10b8b2-7d34-4794-8857-76688e5864bc",
+      "nombre": "Star Tours: The Adventures Continue*",
+      "desde_id": "a970c245-4924-48bd-bced-efc14850b116",
+      "llegada": "20:27",
+      "inicio_juego": "20:34",
+      "salida": "20:37",
+      "caminata_min": 1,
+      "espera_min": 7,
+      "duracion_min": 3,
+      "acumulado_min": 37,
+      "sin_dato_espera": false,
+      "puntaje": 10
+    },
+    {
+      "orden": 6,
+      "id": "2aa73e46-8dcf-4201-b334-db31e6e6ca06",
+      "nombre": "Pirates' Beach",
+      "desde_id": "5d10b8b2-7d34-4794-8857-76688e5864bc",
+      "llegada": "20:46",
+      "inicio_juego": "20:46",
+      "salida": "20:49",
+      "caminata_min": 9,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 49,
+      "sin_dato_espera": false,
+      "puntaje": 2
+    },
+    {
+      "orden": 7,
+      "id": "63dfcdab-86c2-4185-99b1-5a353d81bb52",
+      "nombre": "Adventure Isle",
+      "desde_id": "2aa73e46-8dcf-4201-b334-db31e6e6ca06",
+      "llegada": "20:50",
+      "inicio_juego": "20:50",
+      "salida": "20:53",
+      "caminata_min": 1,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 53,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    },
+    {
+      "orden": 8,
+      "id": "07782089-5e83-4bee-8a39-735818551844",
+      "nombre": "Le Passage Enchanté d'Aladdin",
+      "desde_id": "63dfcdab-86c2-4185-99b1-5a353d81bb52",
+      "llegada": "20:56",
+      "inicio_juego": "20:56",
+      "salida": "20:59",
+      "caminata_min": 3,
+      "espera_min": 0,
+      "duracion_min": 3,
+      "acumulado_min": 59,
+      "sin_dato_espera": false,
+      "puntaje": 5
+    }
+  ],
+  "tramos": [
+    {
+      "desde": "0d9296c0-a76c-4578-b0f9-2ff4b4e385b5",
+      "hacia": "6bb88973-80d0-45cf-bffe-433f1c551362",
+      "minutos": 1
+    },
+    {
+      "desde": "6bb88973-80d0-45cf-bffe-433f1c551362",
+      "hacia": "83fa9e7f-4a25-4bee-8e61-4fb8c59cd350",
+      "minutos": 6
+    },
+    {
+      "desde": "83fa9e7f-4a25-4bee-8e61-4fb8c59cd350",
+      "hacia": "38bafc85-cb48-488e-aa68-3e2d01ae6a10",
+      "minutos": 1
+    },
+    {
+      "desde": "38bafc85-cb48-488e-aa68-3e2d01ae6a10",
+      "hacia": "a970c245-4924-48bd-bced-efc14850b116",
+      "minutos": 6
+    },
+    {
+      "desde": "a970c245-4924-48bd-bced-efc14850b116",
+      "hacia": "5d10b8b2-7d34-4794-8857-76688e5864bc",
+      "minutos": 1
+    },
+    {
+      "desde": "5d10b8b2-7d34-4794-8857-76688e5864bc",
+      "hacia": "2aa73e46-8dcf-4201-b334-db31e6e6ca06",
+      "minutos": 9
+    },
+    {
+      "desde": "2aa73e46-8dcf-4201-b334-db31e6e6ca06",
+      "hacia": "63dfcdab-86c2-4185-99b1-5a353d81bb52",
+      "minutos": 1
+    },
+    {
+      "desde": "63dfcdab-86c2-4185-99b1-5a353d81bb52",
+      "hacia": "07782089-5e83-4bee-8a39-735818551844",
+      "minutos": 3
+    }
+  ],
+  "no_incluidas": [
+    {
+      "id": "252b9b03-f770-4979-b3b2-f4ffecc3894d",
+      "nombre": "Alice's Curious Labyrinth",
+      "puntaje": 5
+    },
+    {
+      "id": "8ed1472a-4d2e-47f1-b848-353de0bc3670",
+      "nombre": "Blanche-Neige et les Sept Nains®",
+      "puntaje": 2
+    },
+    {
+      "id": "03992704-698d-474b-a721-a5ac3498edb9",
+      "nombre": "Buzz Lightyear Laser Blast",
+      "puntaje": 5
+    },
+    {
+      "id": "7ff5d512-aed5-479a-8b3d-9bd1efb4177b",
+      "nombre": "Casey Jr. – le Petit Train du Cirque",
+      "puntaje": 2
+    },
+    {
+      "id": "5d0ce227-7ad0-4402-a95b-6cf56f25a8ec",
+      "nombre": "Indiana Jones™ and the Temple of Peril",
+      "puntaje": 10
+    },
+    {
+      "id": "7e426533-7727-47e5-8c8e-0dcd46198e57",
+      "nombre": "La Cabane des Robinson",
+      "puntaje": 5
+    },
+    {
+      "id": "46406e4a-4a02-4d30-89bc-ef1ed63c1ff9",
+      "nombre": "Dumbo the Flying Elephant",
+      "puntaje": 2
+    },
+    {
+      "id": "03871aa6-a0b5-41ee-8fd3-b2f4b8dccc79",
+      "nombre": "Frontierland Playground",
+      "puntaje": 2
+    },
+    {
+      "id": "d8d9f62a-9fa3-4aae-a568-4225afc35924",
+      "nombre": "Les Mystères du Nautilus",
+      "puntaje": 5
+    },
+    {
+      "id": "ced30c44-9b79-45de-a8c9-6347298756c1",
+      "nombre": "Le Carrousel de Lancelot",
+      "puntaje": 2
+    },
+    {
+      "id": "f0525c25-4ea2-49b7-aab5-150b27658fb6",
+      "nombre": "Orbitron®",
+      "puntaje": 2
+    },
+    {
+      "id": "7c5b2c2d-1082-4e5c-b155-dc492db16e6e",
+      "nombre": "Peter Pan's Flight",
+      "puntaje": 5
+    },
+    {
+      "id": "14f756d6-d6fa-4200-8b41-db84ba294fa6",
+      "nombre": "Phantom Manor",
+      "puntaje": 5
+    },
+    {
+      "id": "bcc5567f-f00b-4a7d-8ee6-526cc8d3d5de",
+      "nombre": "Mad Hatter's Tea Cups",
+      "puntaje": 5
+    },
+    {
+      "id": "d6c61231-8f9b-40fa-943a-fe1454e185e7",
+      "nombre": "Main Street Vehicles",
+      "puntaje": 5
+    },
+    {
+      "id": "0d822af0-bf02-47a7-bc29-672d2fa4f7ab",
+      "nombre": "Pirates of the Caribbean",
+      "puntaje": 5
+    },
+    {
+      "id": "ddca340c-7ba1-4f23-89eb-0d3d52c84bda",
+      "nombre": "Star Wars Hyperspace Mountain",
+      "puntaje": 10
+    },
+    {
+      "id": "bcbd2214-0f75-4cae-8cff-087adf621330",
+      "nombre": "Rustler Roundup Shootin' Gallery",
+      "puntaje": 5
+    },
+    {
+      "id": "323bec06-fef7-4a60-989d-e3fcf9d3db7e",
+      "nombre": "Thunder Mesa Riverboat Landing",
+      "puntaje": 5
+    },
+    {
+      "id": "3a1cd3f7-9c42-4f9b-90fa-dab7ba113862",
+      "nombre": "Autopia, presented by Avis",
+      "puntaje": 5
+    },
+    {
+      "id": "9056906c-0030-4951-be5e-44ac1f273491",
+      "nombre": "Le Pays des Contes de Fées, presented by Vittel",
+      "puntaje": 2
+    },
+    {
+      "id": "852d957c-382e-4afb-bb74-70c9a79055df",
+      "nombre": "Big Thunder Mountain",
+      "puntaje": 10
+    },
+    {
+      "id": "ce87a0fe-c644-475e-abb6-9727e05cebff",
+      "nombre": "\"it's a small world\"",
+      "puntaje": 5
+    }
+  ],
+  "excluidas": [
+    {
+      "id": "53895b6d-d25d-4e08-a489-0c3d47dd183f",
+      "nombre": "Disneyland Railroad Frontierland Depot",
+      "motivo": "estacion"
+    },
+    {
+      "id": "594dabd8-ddc1-4835-aafa-f654e10ed2db",
+      "nombre": "Les Voyages de Pinocchio",
+      "motivo": "sin_dato_espera"
+    },
+    {
+      "id": "76e9e917-fe07-49d5-b604-f65d831210fa",
+      "nombre": "Pirate Galleon",
+      "motivo": "sin_dato_espera"
+    },
+    {
+      "id": "351af0dc-cd77-45f5-b6c2-a59e871b5a43",
+      "nombre": "Disneyland Railroad Discoveryland Station",
+      "motivo": "estacion"
+    },
+    {
+      "id": "0216ad22-bada-4303-9635-d7350a942fbc",
+      "nombre": "Disneyland Railroad Fantasyland Station",
+      "motivo": "estacion"
+    }
+  ],
+  "_request": {
+    "fecha": "2026-11-03",
+    "hora_inicio": "20:00",
+    "perfil": "joven"
+  }
+}
