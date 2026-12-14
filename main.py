@@ -70,7 +70,6 @@ def construir_red_op(id_entrada, juegos, dist_caminata, tiempos_espera):
 
     return costos_arco
 
-
 def resolver_milp_op(id_entrada, juegos, costos_arco, puntajes, tiempo_max):
     """Etapa 4: Formula y resuelve exactamente el Orienteering Problem usando SciPy/HiGHS."""
     arcos = list(costos_arco.keys())
@@ -87,7 +86,7 @@ def resolver_milp_op(id_entrada, juegos, costos_arco, puntajes, tiempo_max):
     # SciPy siempre MINIMIZA, por eso invertimos el signo de Z:
     # min -sum(P_i * y_i) + epsilon * sum(t_ij * x_ij)
     epsilon = 1.0 / (2.0 * tiempo_max)
-    c = np.zeros(total_vars)
+    c = np.zeros(total_vars) # Vector de la función objetivo
     for arco, costo_tiempo in costos_arco.items():
         c[idx_x[arco]] = epsilon * costo_tiempo
     for juego in juegos:
@@ -107,7 +106,37 @@ def resolver_milp_op(id_entrada, juegos, costos_arco, puntajes, tiempo_max):
 
     # --- RESTRICCIONES (formato matricial: minimo <= A * z <= maximo) ---
     filas_A, lhs_b, rhs_b = [], [], []
-
+    # ==============================================================================
+    #
+    #  lhs_b          Matriz A (filas_A)            Vector z       rhs_b
+    # (minimo)   (coeficientes de cada regla)      (variables)    (maximo)
+    #
+    #  +---+     +---------------------------+      +-------+      +---+
+    #  | 1 |     |  1   1   0   0   0   0    | R1   | x_0,1 |      | 1 |
+    #  | 0 | <=  |  1   0   1  -1   0   0    | R2   | x_0,2 |  <=  | 0 |
+    #  |...|     | ... ... ... ... ... ...   |      | x_2,1 |      |...|
+    #  +---+     +---------------------------+      |  y_1  |      +---+
+    #                                               |  y_2  |
+    #                                               |  u_1  |
+    #                                               +-------+
+    #
+    # ------------------------------------------------------------------------------
+    # ZOOM A UNA SOLA FILA (Ej: llegar al Juego 1 -> x_0,1 + x_2,1 - y_1 = 0)
+    # ------------------------------------------------------------------------------
+    #
+    # Indices:        [ 0 ]   [ 1 ]   [ 2 ]   [ 3 ]   [ 4 ]   [ 5 ]
+    # Variables (z):  x_0,1   x_0,2   x_2,1    y_1     y_2     u_1
+    #                +-------+-------+-------+-------+-------+-------+
+    # Fila de A:     |   1   |   0   |   1   |  -1   |   0   |   0   |
+    #                +-------+-------+-------+-------+-------+-------+
+    #                    |       |       |       |       |       |
+    #                    v       v       v       v       v       v
+    #
+    # Producto:      1*x_0,1 + 0*x_0,2 + 1*x_2,1 - 1*y_1 + 0*y_2 + 0*u_1
+    #
+    # Ecuacion final:     0.0  <=  x_0,1 + x_2,1 - y_1  <=  0.0
+    #                    (lhs_b)                           (rhs_b)
+    # ==============================================================================
     def agregar_restriccion(terminos, minimo, maximo):
         """Agrega una ecuación lineal a partir de un dict {indice_variable: coeficiente}."""
         fila = np.zeros(total_vars)        # 1. Crea una fila llena de ceros (una casilla por cada variable)
